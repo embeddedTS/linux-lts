@@ -6,39 +6,43 @@
 
 #include <linux/gpio/consumer.h>
 #include <linux/i2c.h>
+#include <linux/iio/consumer.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
+#include <linux/property.h>
 #include <linux/power_supply.h>
 #include <linux/regmap.h>
 #include <linux/workqueue.h>
 
 /* Gen 1 TS-7100/TS-7180 supervisor registers and status bits. */
-#define GEN1_SILO_VOLTAGE		16
 #define GEN1_SILO_STATUS		22
 #define GEN1_SILO_CURRENT		26
 #define GEN1_SILO_POWER_FAIL		BIT(0)
 #define GEN1_SILO_ENABLED		BIT(1)
 #define GEN1_SILO_MET_MIN		BIT(2)
 #define GEN1_SILO_CHARGING		BIT(3)
-#define GEN1_SILO_MIN_CHARGE_MV		3680
-#define GEN1_SILO_MAX_CHARGE_MV		4800
 #define GEN1_SILO_MIN_CHARGE_CURRENT_UA	50000
 #define GEN1_SILO_MAX_CHARGE_CURRENT_UA	900000
 
-/* Gen 0 TS-4100/TS-7553-V2 controller ADC and command values. */
-#define GEN0_SILO_ADC_MAX			1023
-#define GEN0_SILO_VOLTAGE_FULL_SCALE_UV		5000000
-#define GEN0_SILO_CAPACITY_FULL_RAW		237
-#define GEN0_SILO_CAPACITY_OFFSET		311
+/* Gen 0 command values. */
 #define GEN0_SILO_ENABLE_COMMAND		1
 #define GEN0_SILO_DISABLE_COMMAND		0
 
+struct ts_supervisor_silo_info {
+	int (*probe)(struct platform_device *pdev);
+	unsigned int min_charge_mv;
+	unsigned int max_charge_mv;
+};
+
 struct gen1_silo {
 	struct regmap *map;
+	struct iio_channel *voltage;
 	struct power_supply *psy;
 	struct delayed_work work;
+	unsigned int min_charge_mv;
+	unsigned int max_charge_mv;
 };
 
 static int gen1_read_word(struct gen1_silo *s, unsigned int reg,
@@ -58,22 +62,23 @@ static int gen1_get(struct power_supply *psy, enum power_supply_property prop,
 {
 	struct gen1_silo *s = power_supply_get_drvdata(psy);
 	unsigned int value;
+	int voltage_mv;
 	int ret;
 
 	switch (prop) {
 	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
-	case POWER_SUPPLY_PROP_CAPACITY:
-		ret = gen1_read_word(s, GEN1_SILO_VOLTAGE, &value);
+		ret = iio_read_channel_processed(s->voltage, &voltage_mv);
 		if (ret)
 			return ret;
-		if (prop == POWER_SUPPLY_PROP_VOLTAGE_NOW)
-			val->intval = value * 1000;
-		else
-			/* Match the voltage estimate used by tsmicroctl. */
-			val->intval = (clamp_val(value, GEN1_SILO_MIN_CHARGE_MV,
-						 GEN1_SILO_MAX_CHARGE_MV) -
-				       GEN1_SILO_MIN_CHARGE_MV) * 100 /
-				(GEN1_SILO_MAX_CHARGE_MV - GEN1_SILO_MIN_CHARGE_MV);
+		val->intval = voltage_mv * 1000;
+		return 0;
+	case POWER_SUPPLY_PROP_CAPACITY:
+		ret = iio_read_channel_processed(s->voltage, &voltage_mv);
+		if (ret)
+			return ret;
+		val->intval = clamp_val((voltage_mv - s->min_charge_mv) * 100 /
+					(s->max_charge_mv - s->min_charge_mv),
+					0, 100);
 		return 0;
 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT:
 		ret = gen1_read_word(s, GEN1_SILO_CURRENT, &value);
@@ -195,6 +200,8 @@ static int gen1_probe(struct platform_device *pdev)
 {
 	struct power_supply_config cfg = {};
 	struct device *dev = &pdev->dev;
+	const struct ts_supervisor_silo_info *info =
+		device_get_match_data(dev);
 	struct gen1_silo *s;
 	int ret;
 
@@ -204,6 +211,12 @@ static int gen1_probe(struct platform_device *pdev)
 	s->map = dev_get_regmap(dev->parent, NULL);
 	if (!s->map)
 		return -ENODEV;
+	s->min_charge_mv = info->min_charge_mv;
+	s->max_charge_mv = info->max_charge_mv;
+	s->voltage = devm_iio_channel_get(dev, "supercap");
+	if (IS_ERR(s->voltage))
+		return dev_err_probe(dev, PTR_ERR(s->voltage),
+				     "supercap IIO channel\n");
 	cfg.drv_data = s;
 	s->psy = devm_power_supply_register(dev, &gen1_desc, &cfg);
 	if (IS_ERR(s->psy))
@@ -216,20 +229,22 @@ static int gen1_probe(struct platform_device *pdev)
 	return 0;
 }
 
-/* Gen 0 controllers send an unaddressed snapshot; a byte write is a command. */
+/* Gen 0 controllers use IIO for voltage samples and a byte I2C command. */
 struct gen0_silo {
 	struct i2c_client *client;
 	struct gpio_desc *power_fail;
+	struct iio_channel *voltage;
 	struct power_supply *psy;
 	struct delayed_work work;
+	unsigned int min_charge_mv;
+	unsigned int max_charge_mv;
 };
 
 static int gen0_get(struct power_supply *psy, enum power_supply_property prop,
 		     union power_supply_propval *val)
 {
 	struct gen0_silo *s = power_supply_get_drvdata(psy);
-	unsigned int raw;
-	u8 data[4];
+	int voltage_mv;
 	int ret;
 
 	if (prop == POWER_SUPPLY_PROP_ONLINE || prop == POWER_SUPPLY_PROP_STATUS) {
@@ -242,20 +257,15 @@ static int gen0_get(struct power_supply *psy, enum power_supply_property prop,
 	}
 	if (prop == POWER_SUPPLY_PROP_CHARGE_BEHAVIOUR)
 		return -ENODATA;
-	ret = i2c_master_recv(s->client, data, sizeof(data));
-	if (ret < 0)
+	ret = iio_read_channel_processed(s->voltage, &voltage_mv);
+	if (ret)
 		return ret;
-	if (ret != sizeof(data))
-		return -EIO;
-	raw = (data[2] << 8) | data[3];
-	if (raw > GEN0_SILO_ADC_MAX)
-		return -ERANGE;
 	if (prop == POWER_SUPPLY_PROP_VOLTAGE_NOW)
-		val->intval = div_u64((u64)raw * GEN0_SILO_VOLTAGE_FULL_SCALE_UV,
-				      GEN0_SILO_ADC_MAX);
+		val->intval = voltage_mv * 1000;
 	else if (prop == POWER_SUPPLY_PROP_CAPACITY)
-		val->intval = clamp_val((int)(raw * 100 / GEN0_SILO_CAPACITY_FULL_RAW) -
-				       GEN0_SILO_CAPACITY_OFFSET, 0, 100);
+		val->intval = clamp_val((voltage_mv - s->min_charge_mv) * 100 /
+					(s->max_charge_mv - s->min_charge_mv),
+					0, 100);
 	else
 		return -EINVAL;
 	return 0;
@@ -332,6 +342,8 @@ static int gen0_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 	struct power_supply_config cfg = {};
+	const struct ts_supervisor_silo_info *info =
+		device_get_match_data(dev);
 	struct gen0_silo *s;
 	int ret;
 
@@ -339,6 +351,12 @@ static int gen0_probe(struct platform_device *pdev)
 	if (!s)
 		return -ENOMEM;
 	s->client = to_i2c_client(dev->parent);
+	s->min_charge_mv = info->min_charge_mv;
+	s->max_charge_mv = info->max_charge_mv;
+	s->voltage = devm_iio_channel_get(dev, "supercap");
+	if (IS_ERR(s->voltage))
+		return dev_err_probe(dev, PTR_ERR(s->voltage),
+				     "supercap IIO channel\n");
 	s->power_fail = devm_gpiod_get(dev, "power-fail", GPIOD_IN);
 	if (IS_ERR(s->power_fail))
 		return dev_err_probe(dev, PTR_ERR(s->power_fail), "power-fail GPIO\n");
@@ -354,23 +372,51 @@ static int gen0_probe(struct platform_device *pdev)
 	return 0;
 }
 
+static const struct ts_supervisor_silo_info gen0_silo_info = {
+	.probe = gen0_probe,
+	.min_charge_mv = 3600,
+	.max_charge_mv = 4800,
+};
+
+static const struct ts_supervisor_silo_info gen1_silo_info = {
+	.probe = gen1_probe,
+	.min_charge_mv = 3680,
+	.max_charge_mv = 4800,
+};
+
+static const struct ts_supervisor_silo_info ts7990_silo_info = {
+	.probe = gen0_probe,
+	.max_charge_mv = 12000,
+};
+
 static int ts_supervisor_silo_probe(struct platform_device *pdev)
 {
-	struct device *dev = &pdev->dev;
+	const struct ts_supervisor_silo_info *info =
+		device_get_match_data(&pdev->dev);
 
-	if (of_device_is_compatible(dev->of_node, "technologic,ts4100-silo") ||
-	    of_device_is_compatible(dev->of_node, "technologic,ts7553v2-silo"))
-		return gen0_probe(pdev);
-	if (of_device_is_compatible(dev->of_node, "technologic,ts7100-silo"))
-		return gen1_probe(pdev);
+	if (!info)
+		return -ENODEV;
 
-	return -ENODEV;
+	return info->probe(pdev);
 }
 
 static const struct of_device_id ts_supervisor_silo_of_match[] = {
-	{ .compatible = "technologic,ts7100-silo", },
-	{ .compatible = "technologic,ts4100-silo", },
-	{ .compatible = "technologic,ts7553v2-silo", },
+	{
+		.compatible = "technologic,ts7100-silo",
+		.data = &gen1_silo_info,
+	},
+	{
+		.compatible = "technologic,ts4100-silo",
+		.data = &gen0_silo_info,
+	},
+	{
+		.compatible = "technologic,ts7553v2-silo",
+		.data = &gen0_silo_info,
+	},
+	{
+		.compatible = "technologic,ts7990-silo",
+		.data = &ts7990_silo_info,
+	},
 	{}
 };
 MODULE_DEVICE_TABLE(of, ts_supervisor_silo_of_match);

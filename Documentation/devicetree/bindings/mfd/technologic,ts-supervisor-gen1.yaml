@@ -58,6 +58,11 @@ properties:
     properties:
       compatible:
         const: technologic,ts7100-silo
+      io-channels:
+        maxItems: 1
+      io-channel-names:
+        items:
+          - const: supercap
     required:
       - compatible
 

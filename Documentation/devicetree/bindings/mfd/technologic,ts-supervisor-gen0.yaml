@@ -65,8 +65,14 @@ properties:
         enum:
           - technologic,ts4100-silo
           - technologic,ts7553v2-silo
+          - technologic,ts7990-silo
       power-fail-gpios:
         maxItems: 1
+      io-channels:
+        maxItems: 1
+      io-channel-names:
+        items:
+          - const: supercap
     required:
       - compatible
 
