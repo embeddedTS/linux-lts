@@ -32,6 +32,14 @@
 		#io-channel-cells = <1>;
 	};
 
+	adc_supercap: voltage-divider-supercap {
+		compatible = "voltage-divider";
+		io-channels = <&ts_supervisor_adc 5>;
+		output-ohms = <22>;
+		full-ohms = <122>;
+		#io-channel-cells = <1>;
+	};
+
 	adc_3v3: voltage-divider-3v3 {
 		compatible = "voltage-divider";
 		io-channels = <&ts_supervisor_adc 7>;
@@ -44,7 +52,7 @@
 		compatible = "iio-hwmon";
 		io-channels = <&adc_vin 0>, <&adc_5v 0>, <&adc_lcd 0>,
 			      <&ts_supervisor_adc 3>, <&ts_supervisor_adc 4>,
-			      <&ts_supervisor_adc 5>, <&ts_supervisor_adc 6>,
+			      <&adc_supercap 0>, <&ts_supervisor_adc 6>,
 			      <&adc_3v3 0>, <&ts_supervisor_adc 8>,
 			      <&ts_supervisor_adc 9>;
 	};
