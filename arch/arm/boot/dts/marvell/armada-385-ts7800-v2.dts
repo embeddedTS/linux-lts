@@ -83,9 +83,7 @@
 		io-channels = <&ts7800_adc 0>, <&ts7800_adc 1>,
 			      <&ts7800_adc 2>, <&ts7800_adc 3>,
 			      <&adc_v8_30 0>, <&adc_5v 0>,
-			      <&adc_an3v3 0>, <&adc_4 0>, <&adc_3 0>,
-			      <&adc_2 0>, <&adc_1 0>, <&adc_0 0>,
-			      <&ts7800_adc 12>;
+			      <&adc_an3v3 0>, <&ts7800_adc 12>;
 	};
 
 	aliases {
