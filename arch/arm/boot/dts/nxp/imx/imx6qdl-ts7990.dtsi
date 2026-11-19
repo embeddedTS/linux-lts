@@ -317,7 +317,7 @@
 	sda-gpios = <&gpio3 28 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
 	status = "okay";
 
-	supervisor@4a {
+	ts_supervisor: supervisor@4a {
 		compatible = "technologic,ts-supervisor-gen0";
 		reg = <0x4a>;
 
