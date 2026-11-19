@@ -184,6 +184,8 @@
 
 		supercaps {
 			compatible = "technologic,ts7100-silo";
+			io-channels = <&ts_supervisor_adc 8>;
+			io-channel-names = "supercap";
 		};
 	};
 
