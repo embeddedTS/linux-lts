@@ -45,10 +45,8 @@
 		compatible = "iio-hwmon";
 		io-channels = <&ts_supervisor_adc 0>, <&ts_supervisor_adc 1>,
 			      <&ts_supervisor_adc 2>, <&ts_supervisor_adc 3>,
-			      <&ts_supervisor_adc 4>, <&ts_supervisor_adc 5>,
-			      <&ts_supervisor_adc 6>, <&adc_vin 0>, <&adc_5v 0>,
-			      <&adc_3v1 0>, <&ts_supervisor_adc 10>,
-			      <&ts_supervisor_adc 11>, <&ts_supervisor_adc 12>,
+			      <&adc_vin 0>, <&adc_5v 0>, <&adc_3v1 0>,
+			      <&ts_supervisor_adc 10>, <&ts_supervisor_adc 11>,
 			      <&ts_supervisor_adc 13>, <&adc_3v3 0>;
 	};
 
