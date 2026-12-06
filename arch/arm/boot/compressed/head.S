@@ -821,6 +821,25 @@ __setup_mmu:	sub	r3, r4, #16384		@ Page directory size
  */
 		orr	r1, r6, #0x04		@ ensure B is set for this
 		orr	r1, r1, #3 << 10
+#ifdef CONFIG_EFI_STUB
+		/*
+		 * EFI can place the compressed image outside the initial RAM
+		 * window. Map the full image and the decompressor scratch space
+		 * as normal memory so unaligned reads from the payload work.
+		 */
+		adr_l	r2, _start
+		mov	r2, r2, lsr #20
+		adr_l	r10, __pecoff_end
+		add	r10, r10, #MALLOC_SIZE
+		sub	r10, r10, #1
+		mov	r10, r10, lsr #20
+		add	r0, r3, r2, lsl #2
+1:		orr	r9, r1, r2, lsl #20
+		str	r9, [r0], #4
+		add	r2, r2, #1
+		cmp	r2, r10
+		bls	1b
+#else
 		mov	r2, pc
 		mov	r2, r2, lsr #20
 		orr	r1, r1, r2, lsl #20
@@ -828,6 +847,7 @@ __setup_mmu:	sub	r3, r4, #16384		@ Page directory size
 		str	r1, [r0], #4
 		add	r1, r1, #1048576
 		str	r1, [r0]
+#endif
 		mov	pc, lr
 ENDPROC(__setup_mmu)
 
