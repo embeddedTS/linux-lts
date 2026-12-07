@@ -9,7 +9,7 @@
 
 / {
 	model = "embeddedTS i.MX6 Solo/DualLite TS-7990 (LXD)";
-	compatible = "fsl,imx6dl-ts7990", "fsl,imx6dl";
+	compatible = "technologic,imx6dl-ts7990-lxd", "fsl,imx6dl";
 
 	lcd_lvds0: disp0 {
 		compatible = "panel-lvds";
