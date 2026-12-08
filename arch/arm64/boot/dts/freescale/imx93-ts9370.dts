@@ -12,7 +12,7 @@
 
 / {
 	model = "embeddedTS TS-9370";
-	compatible = "technologic,ts9370", "fsl,imx93";
+	compatible = "technologic,imx93-ts9370", "fsl,imx93";
 
 	chosen {
 		bootargs = "console=ttyLP0,115200";

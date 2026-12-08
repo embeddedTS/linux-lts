@@ -10,7 +10,7 @@
 
 / {
 	model = "embeddedTS i.MX6UL TS-7180";
-	compatible = "technologic,ts7180", "fsl,imx6ul";
+	compatible = "technologic,imx6ul-ts7180", "fsl,imx6ul";
 
 	aliases {
 		ethernet0 = &fec2;
