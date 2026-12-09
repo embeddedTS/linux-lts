@@ -871,6 +871,8 @@ static int imx93_dsi_probe(struct platform_device *pdev)
 
 	dsi->dev = dev;
 	dsi->pdata.max_data_lanes = 4;
+	dsi->pdata.supports_idle_access = true;
+
 	dsi->pdata.mode_valid = imx93_dsi_mode_valid;
 	dsi->pdata.mode_fixup = imx93_dsi_mode_fixup;
 	dsi->pdata.get_input_bus_fmts = imx93_dsi_get_input_bus_fmts;
