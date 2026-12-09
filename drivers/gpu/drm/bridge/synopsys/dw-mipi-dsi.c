@@ -537,6 +537,18 @@ static ssize_t dw_mipi_dsi_host_transfer(struct mipi_dsi_host *host,
 	return nb_bytes;
 }
 
+static unsigned long dw_mipi_dsi_get_hs_clock_rate(struct mipi_dsi_host *host)
+{
+	struct dw_mipi_dsi *dsi = host_to_dsi(host);
+	const struct dw_mipi_dsi_plat_data *pdata = dsi->plat_data;
+
+	if (!(dsi_read(dsi, DSI_LPCLK_CTRL) & PHY_TXREQUESTCLKHS) ||
+	    !(dsi_read(dsi, DSI_PHY_STATUS) & PHY_LOCK))
+		return 0;
+
+	return pdata->phy_ops->get_hs_clock_rate(pdata->priv_data);
+}
+
 static const struct mipi_dsi_host_ops dw_mipi_dsi_host_ops = {
 	.attach = dw_mipi_dsi_host_attach,
 	.detach = dw_mipi_dsi_host_detach,
@@ -1327,6 +1339,8 @@ __dw_mipi_dsi_probe(struct platform_device *pdev,
 		dsi->host_ops.enable_idle = dw_mipi_dsi_enable_idle;
 		dsi->host_ops.disable_idle = dw_mipi_dsi_disable_idle;
 	}
+	if (plat_data->phy_ops->get_hs_clock_rate)
+		dsi->host_ops.get_hs_clock_rate = dw_mipi_dsi_get_hs_clock_rate;
 	dsi->dsi_host.ops = &dsi->host_ops;
 	dsi->dsi_host.dev = dev;
 	ret = mipi_dsi_host_register(&dsi->dsi_host);

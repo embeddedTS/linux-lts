@@ -70,6 +70,9 @@ int mipi_dsi_create_packet(struct mipi_dsi_packet *packet,
  *	attaching a DSI device. Pair a successful call with @disable_idle
  *	before attach.
  * @disable_idle: Release the idle link after the peripheral access.
+ * @get_hs_clock_rate: optional, return the HS clock-lane rate in Hz (zero
+ *	if the clock is unavailable). Call during modeset after the host
+ *	bridge's pre_enable and before its post_disable.
  * @attach: attach DSI device to DSI host
  * @detach: detach DSI device from DSI host
  * @transfer: transmit a DSI packet
@@ -94,6 +97,7 @@ int mipi_dsi_create_packet(struct mipi_dsi_packet *packet,
 struct mipi_dsi_host_ops {
 	int (*enable_idle)(struct mipi_dsi_host *host, unsigned int lanes);
 	void (*disable_idle)(struct mipi_dsi_host *host);
+	unsigned long (*get_hs_clock_rate)(struct mipi_dsi_host *host);
 	int (*attach)(struct mipi_dsi_host *host,
 		      struct mipi_dsi_device *dsi);
 	int (*detach)(struct mipi_dsi_host *host,

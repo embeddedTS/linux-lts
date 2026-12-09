@@ -99,10 +99,12 @@ struct imx93_dsi {
 	struct dw_mipi_dsi_plat_data pdata;
 	union phy_configure_opts phy_cfg;
 	unsigned long ref_clk_rate;
+	unsigned long hs_clock_rate;
 	u32 format;
 };
 
 struct dphy_pll_cfg {
+	unsigned long fout;
 	u32 m;	/* PLL Feedback Multiplication Ratio */
 	u32 n;	/* PLL Input Frequency Division Ratio */
 };
@@ -281,6 +283,7 @@ dphy_pll_get_configure_from_opts(struct imx93_dsi *dsi,
 	}
 
 	if (best_fout) {
+		cfg->fout = best_fout;
 		cfg->m = best_m;
 		cfg->n = best_n;
 		dev_dbg(dev, "best Fout = %lu, m = %u, n = %u\n",
@@ -426,6 +429,8 @@ static int dphy_pll_configure(struct imx93_dsi *dsi, union phy_configure_opts *o
 		clk_disable_unprepare(dsi->clk_ref);
 		return ret;
 	}
+
+	dsi->hs_clock_rate = cfg.fout;
 
 	return 0;
 }
@@ -669,6 +674,7 @@ static void imx93_dsi_phy_power_off(void *priv_data)
 
 	dphy_pll_power_off(dsi);
 	dphy_pll_uninit(dsi);
+	dsi->hs_clock_rate = 0;
 }
 
 static int
@@ -807,10 +813,18 @@ static int imx93_dsi_phy_get_timing(void *priv_data, unsigned int lane_mbps,
 	return 0;
 }
 
+static unsigned long imx93_dsi_get_hs_clock_rate(void *priv_data)
+{
+	struct imx93_dsi *dsi = priv_data;
+
+	return dsi->hs_clock_rate;
+}
+
 static const struct dw_mipi_dsi_phy_ops imx93_dsi_phy_ops = {
 	.init = imx93_dsi_phy_init,
 	.power_off = imx93_dsi_phy_power_off,
 	.get_lane_mbps = imx93_dsi_get_lane_mbps,
+	.get_hs_clock_rate = imx93_dsi_get_hs_clock_rate,
 	.get_timing = imx93_dsi_phy_get_timing,
 };
 
