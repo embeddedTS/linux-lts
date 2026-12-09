@@ -112,7 +112,7 @@ static int clk_pwm_probe(struct platform_device *pdev)
 	 * to pwm_config() which incorrectly sets duty and causes a glitch
 	 * in the generated PWM clock.
 	 */
-	if (!of_machine_is_compatible("fsl,imx28-ts7680")) {
+	if (!of_machine_is_compatible("technologic,imx28-ts7680")) {
 		pwm_apply_args(pwm);
 	}
 
@@ -121,7 +121,7 @@ static int clk_pwm_probe(struct platform_device *pdev)
 	 * range. The TS-7680 needs to be able to generate a 12 MHz signal set
 	 * from the DTS.
 	 */
-	if (of_machine_is_compatible("fsl,imx28-ts7680")) {
+	if (of_machine_is_compatible("technologic,imx28-ts7680")) {
 		ret = pwm_config(pwm,
 		  (pargs.period == 83 ? pargs.period : (pargs.period + 1) >> 1),
 		  pargs.period);

@@ -118,7 +118,7 @@ static int mxs_pwm_apply(struct pwm_chip *chip, struct pwm_device *pwm,
 		 * occurs at startup. U-Boot sets everthing up properly in the case of
 		 * the TS-7680.
 		 */
-		if (!of_machine_is_compatible("fsl,imx28-ts7680"))
+		if (!of_machine_is_compatible("technologic,imx28-ts7680"))
 			clk_disable_unprepare(mxs->clk);
 	}
 	return 0;
@@ -162,7 +162,7 @@ static int mxs_pwm_probe(struct platform_device *pdev)
 	 * for the FPGA. If there is a reset then it causes a glitch in the
 	 *clock which can upset the FPGA
 	 */
-	if (!of_machine_is_compatible("fsl,imx28-ts7680")) {
+	if (!of_machine_is_compatible("technologic,imx28-ts7680")) {
 		ret = stmp_reset_block(mxs->base);
 		if (ret)
 			return dev_err_probe(&pdev->dev, ret, "failed to reset PWM\n");
