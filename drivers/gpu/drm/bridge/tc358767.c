@@ -19,6 +19,7 @@
  */
 
 #include <linux/bitfield.h>
+#include <linux/cleanup.h>
 #include <linux/clk.h>
 #include <linux/device.h>
 #include <linux/gpio/consumer.h>
@@ -471,6 +472,14 @@ static u32 tc_auxcfg0(struct drm_dp_aux_msg *msg, size_t size)
 
 	return auxcfg0;
 }
+
+static void tc_release_idle(struct mipi_dsi_host *host)
+{
+	if (host)
+		host->ops->disable_idle(host);
+}
+
+DEFINE_FREE(tc_disable_dsi_idle, struct mipi_dsi_host *, tc_release_idle(_T))
 
 static ssize_t tc_aux_transfer(struct drm_dp_aux *aux,
 			       struct drm_dp_aux_msg *msg)
@@ -2267,32 +2276,17 @@ static irqreturn_t tc_irq_handler(int irq, void *arg)
 	return IRQ_HANDLED;
 }
 
-static int tc_mipi_dsi_host_attach(struct tc_data *tc)
+static int tc_mipi_dsi_host_attach(struct tc_data *tc,
+				   struct mipi_dsi_host *host, int dsi_lanes)
 {
 	struct device *dev = tc->dev;
-	struct device_node *host_node;
-	struct device_node *endpoint;
 	struct mipi_dsi_device *dsi;
-	struct mipi_dsi_host *host;
 	const struct mipi_dsi_device_info info = {
 		.type = "tc358767",
 		.channel = 0,
 		.node = NULL,
 	};
-	int dsi_lanes, ret;
-
-	endpoint = of_graph_get_endpoint_by_regs(dev->of_node, 0, -1);
-	dsi_lanes = drm_of_get_data_lanes_count(endpoint, 1, 4);
-	host_node = of_graph_get_remote_port_parent(endpoint);
-	host = of_find_mipi_dsi_host_by_node(host_node);
-	of_node_put(host_node);
-	of_node_put(endpoint);
-
-	if (!host)
-		return -EPROBE_DEFER;
-
-	if (dsi_lanes < 0)
-		return dsi_lanes;
+	int ret;
 
 	dsi = devm_mipi_dsi_device_register_full(dev, host, &info);
 	if (IS_ERR(dsi))
@@ -2458,6 +2452,9 @@ static int tc_probe(struct i2c_client *client)
 	struct device *dev = &client->dev;
 	const struct drm_bridge_funcs *funcs;
 	struct tc_data *tc;
+	struct mipi_dsi_host *idle __free(tc_disable_dsi_idle) = NULL;
+	struct mipi_dsi_host *host = NULL;
+	int dsi_lanes = 0;
 	int mode;
 	int ret;
 
@@ -2478,6 +2475,32 @@ static int tc_probe(struct i2c_client *client)
 	if (IS_ERR(tc->refclk))
 		return dev_err_probe(dev, PTR_ERR(tc->refclk),
 				     "Failed to get and enable the ref clk\n");
+
+	if (tc->input_connector_dsi) {
+		struct device_node *host_node;
+		struct device_node *endpoint;
+
+		endpoint = of_graph_get_endpoint_by_regs(dev->of_node, 0, -1);
+		dsi_lanes = drm_of_get_data_lanes_count(endpoint, 1, 4);
+		host_node = of_graph_get_remote_port_parent(endpoint);
+		host = of_find_mipi_dsi_host_by_node(host_node);
+		of_node_put(host_node);
+		of_node_put(endpoint);
+
+		if (!host)
+			return -EPROBE_DEFER;
+
+		if (dsi_lanes < 0)
+			return dsi_lanes;
+
+		if (host->ops->enable_idle && host->ops->disable_idle) {
+			ret = host->ops->enable_idle(host, dsi_lanes);
+			if (ret)
+				return dev_err_probe(dev, ret,
+						     "Failed to prepare DSI idle state\n");
+			idle = host;
+		}
+	}
 
 	/* tRSTW = 100 cycles , at 13 MHz that is ~7.69 us */
 	usleep_range(10, 15);
@@ -2587,13 +2610,15 @@ static int tc_probe(struct i2c_client *client)
 			return ret;
 	}
 
+	tc_release_idle(no_free_ptr(idle));
+
 	tc->bridge.of_node = dev->of_node;
 	drm_bridge_add(&tc->bridge);
 
 	i2c_set_clientdata(client, tc);
 
 	if (tc->input_connector_dsi) {			/* DSI input */
-		ret = tc_mipi_dsi_host_attach(tc);
+		ret = tc_mipi_dsi_host_attach(tc, host, dsi_lanes);
 		if (ret) {
 			drm_bridge_remove(&tc->bridge);
 			return dev_err_probe(dev, ret, "Failed to attach DSI host\n");
