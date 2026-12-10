@@ -41,6 +41,7 @@ struct dw_mipi_dsi_phy_ops {
 	int (*get_timing)(void *priv_data, unsigned int lane_mbps,
 			  struct dw_mipi_dsi_dphy_timing *timing);
 	int (*get_esc_clk_rate)(void *priv_data, unsigned int *esc_clk_rate);
+	unsigned long (*get_hs_clock_rate)(void *priv_data);
 };
 
 struct dw_mipi_dsi_host_ops {
@@ -53,6 +54,7 @@ struct dw_mipi_dsi_host_ops {
 struct dw_mipi_dsi_plat_data {
 	void __iomem *base;
 	unsigned int max_data_lanes;
+	bool supports_idle_access;
 
 	enum drm_mode_status (*mode_valid)(void *priv_data,
 					   const struct drm_display_mode *mode,

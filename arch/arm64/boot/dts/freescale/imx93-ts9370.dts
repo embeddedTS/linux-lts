@@ -575,6 +575,20 @@
 	status = "okay";
 };
 
+&dsi {
+	status = "okay";
+
+	ports {
+		port@1 {
+			reg = <1>;
+
+			dsi_to_dp: endpoint {
+				remote-endpoint = <&dp_to_dsi>;
+			};
+		};
+	};
+};
+
 &lpi2c2 {
 	#address-cells = <1>;
 	#size-cells = <0>;
@@ -739,6 +753,31 @@
 		compatible = "technologic,wizard-rtc";
 		reg = <0x60>;
 		wakeup-source;
+	};
+
+	dp_bridge: dp-bridge@68 {
+		compatible = "toshiba,tc358767";
+		reg = <0x68>;
+		reset-gpios = <&fpga_gpio1 27 GPIO_ACTIVE_HIGH>;
+
+		clock-names = "ref";
+		clocks = <&clk_dp>;
+
+		toshiba,hpd-pin = <0>;
+
+		ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			port@0 {
+				reg = <0>;
+
+				dp_to_dsi: endpoint {
+					data-lanes = <1 2 3 4>;
+					remote-endpoint = <&dsi_to_dp>;
+				};
+			};
+		};
 	};
 
 	ism330: gyro@6a {
@@ -1297,6 +1336,15 @@
 
 &mu2 {
 	status = "okay";
+};
+
+&lcdif {
+	status = "okay";
+	assigned-clocks = <&clk IMX93_CLK_VIDEO_PLL>, <&clk IMX93_CLK_MEDIA_DISP_PIX>,
+			  <&clk IMX93_CLK_MEDIA_AXI>;
+	assigned-clock-parents = <0>, <&clk IMX93_CLK_VIDEO_PLL>,
+				 <&clk IMX93_CLK_SYS_PLL_PFD1>;
+	assigned-clock-rates = <445333333>, <148444444>, <400000000>;
 };
 
 &media_blk_ctrl {

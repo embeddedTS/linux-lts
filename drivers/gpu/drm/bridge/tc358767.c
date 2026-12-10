@@ -19,6 +19,7 @@
  */
 
 #include <linux/bitfield.h>
+#include <linux/cleanup.h>
 #include <linux/clk.h>
 #include <linux/device.h>
 #include <linux/gpio/consumer.h>
@@ -325,6 +326,7 @@
 #define PLLEN				BIT(0)
 #define PXL_PLLPARAM		0x0914
 #define IN_SEL_REFCLK			(0 << 14)
+#define IN_SEL_DSI_HSCKBY4		(3 << 14)
 #define SYS_PLLPARAM		0x0918
 #define REF_FREQ_38M4			(0 << 8) /* 38.4 MHz */
 #define REF_FREQ_19M2			(1 << 8) /* 19.2 MHz */
@@ -472,6 +474,14 @@ static u32 tc_auxcfg0(struct drm_dp_aux_msg *msg, size_t size)
 	return auxcfg0;
 }
 
+static void tc_release_idle(struct mipi_dsi_host *host)
+{
+	if (host)
+		host->ops->disable_idle(host);
+}
+
+DEFINE_FREE(tc_disable_dsi_idle, struct mipi_dsi_host *, tc_release_idle(_T))
+
 static ssize_t tc_aux_transfer(struct drm_dp_aux *aux,
 			       struct drm_dp_aux_msg *msg)
 {
@@ -593,6 +603,7 @@ static int tc_pllupdate(struct tc_data *tc, unsigned int pllctrl)
 }
 
 static int tc_pxl_pll_calc(struct tc_data *tc, u32 refclk, u32 pixelclock,
+			   u32 refsel,
 			   int *out_best_pixelclock, u32 *out_pxl_pllparam)
 {
 	int i_pre, best_pre = 1;
@@ -642,8 +653,19 @@ static int tc_pxl_pll_calc(struct tc_data *tc, u32 refclk, u32 pixelclock,
 
 				tmp = pixelclock * ext_div[i_pre] *
 				      ext_div[i_post] * div;
-				do_div(tmp, refclk);
-				mul = tmp;
+				if (refsel == IN_SEL_DSI_HSCKBY4) {
+					/*
+					 * The mode clock is in integer kHz, so a
+					 * synchronous ratio can fall just below an
+					 * integer multiplier here.
+					 */
+					tmp = (u64)pixelclock * ext_div[i_pre] *
+					      ext_div[i_post] * div;
+					mul = DIV_ROUND_CLOSEST_ULL(tmp, refclk);
+				} else {
+					do_div(tmp, refclk);
+					mul = tmp;
+				}
 
 				/* Check limits */
 				if ((mul < 1) || (mul > 128))
@@ -689,7 +711,7 @@ static int tc_pxl_pll_calc(struct tc_data *tc, u32 refclk, u32 pixelclock,
 	pxl_pllparam  = vco_hi << 24; /* For PLL VCO >= 300 MHz = 1 */
 	pxl_pllparam |= ext_div[best_pre] << 20; /* External Pre-divider */
 	pxl_pllparam |= ext_div[best_post] << 16; /* External Post-divider */
-	pxl_pllparam |= IN_SEL_REFCLK; /* Use RefClk as PLL input */
+	pxl_pllparam |= refsel;
 	pxl_pllparam |= best_div << 8; /* Divider for PLL RefClk */
 	pxl_pllparam |= best_mul; /* Multiplier for PLL */
 
@@ -702,14 +724,28 @@ static int tc_pxl_pll_calc(struct tc_data *tc, u32 refclk, u32 pixelclock,
 	return 0;
 }
 
-static int tc_pxl_pll_en(struct tc_data *tc, u32 refclk, u32 pixelclock)
+static int tc_pxl_pll_en(struct tc_data *tc, bool *dsi_clock)
 {
-	u32 pxl_pllparam = 0;
-	int ret;
+	u32 pixelclock = tc->mode.clock * 1000;
+	u32 refclk = 0, pxl_pllparam = 0;
+	int actual_clock, ret;
 
-	ret = tc_pxl_pll_calc(tc, refclk, pixelclock, NULL, &pxl_pllparam);
-	if (ret)
-		return ret;
+	if (dsi_clock && tc->dsi && !tc_test_pattern &&
+	    tc->dsi->host->ops->get_hs_clock_rate)
+		refclk = tc->dsi->host->ops->get_hs_clock_rate(tc->dsi->host) / 4;
+
+	/* Use DSI timing only if its clock can produce the requested pixel rate. */
+	if (refclk &&
+	    !tc_pxl_pll_calc(tc, refclk, pixelclock, IN_SEL_DSI_HSCKBY4,
+			     &actual_clock, &pxl_pllparam) &&
+	    abs(actual_clock - (int)pixelclock) <= pixelclock / 200) {
+		*dsi_clock = true;
+	} else {
+		ret = tc_pxl_pll_calc(tc, clk_get_rate(tc->refclk), pixelclock,
+				     IN_SEL_REFCLK, NULL, &pxl_pllparam);
+		if (ret)
+			return ret;
+	}
 
 	/* Power up PLL and switch to bypass */
 	ret = regmap_write(tc->regmap, PXL_PLLCTRL, PLLBYP | PLLEN);
@@ -899,7 +935,8 @@ err_dpcd_read:
 }
 
 static int tc_set_common_video_mode(struct tc_data *tc,
-				    const struct drm_display_mode *mode)
+				    const struct drm_display_mode *mode,
+				    bool dsi_clock)
 {
 	int left_margin = mode->htotal - mode->hsync_end;
 	int right_margin = mode->hsync_start - mode->hdisplay;
@@ -907,6 +944,7 @@ static int tc_set_common_video_mode(struct tc_data *tc,
 	int upper_margin = mode->vtotal - mode->vsync_end;
 	int lower_margin = mode->vsync_start - mode->vdisplay;
 	int vsync_len = mode->vsync_end - mode->vsync_start;
+	u32 frame_sync = dsi_clock ? FRMSYNC_DISABLED : FRMSYNC_ENABLED;
 	int ret;
 
 	dev_dbg(tc->dev, "set mode %dx%d\n",
@@ -925,7 +963,7 @@ static int tc_set_common_video_mode(struct tc_data *tc,
 	 */
 	ret = regmap_write(tc->regmap, VPCTRL0,
 			   FIELD_PREP(VSDELAY, right_margin + 10) |
-			   OPXLFMT_RGB888 | FRMSYNC_ENABLED | MSF_DISABLED);
+			   OPXLFMT_RGB888 | frame_sync | MSF_DISABLED);
 	if (ret)
 		return ret;
 
@@ -1452,12 +1490,11 @@ static int tc_dpi_stream_enable(struct tc_data *tc)
 		return ret;
 
 	/* Pixel PLL must always be enabled for DPI mode */
-	ret = tc_pxl_pll_en(tc, clk_get_rate(tc->refclk),
-			    1000 * tc->mode.clock);
+	ret = tc_pxl_pll_en(tc, NULL);
 	if (ret)
 		return ret;
 
-	ret = tc_set_common_video_mode(tc, &tc->mode);
+	ret = tc_set_common_video_mode(tc, &tc->mode, false);
 	if (ret)
 		return ret;
 
@@ -1479,6 +1516,7 @@ static int tc_dpi_stream_disable(struct tc_data *tc)
 
 static int tc_edp_stream_enable(struct tc_data *tc)
 {
+	bool dsi_clock = false;
 	int ret;
 	u32 value;
 
@@ -1496,13 +1534,12 @@ static int tc_edp_stream_enable(struct tc_data *tc)
 	 * be used instead.
 	 */
 	if (tc->input_connector_dsi || tc_test_pattern) {
-		ret = tc_pxl_pll_en(tc, clk_get_rate(tc->refclk),
-				    1000 * tc->mode.clock);
+		ret = tc_pxl_pll_en(tc, &dsi_clock);
 		if (ret)
 			return ret;
 	}
 
-	ret = tc_set_common_video_mode(tc, &tc->mode);
+	ret = tc_set_common_video_mode(tc, &tc->mode, dsi_clock);
 	if (ret)
 		return ret;
 
@@ -1633,7 +1670,7 @@ static int tc_dpi_atomic_check(struct drm_bridge *bridge,
 	int ret;
 
 	ret = tc_pxl_pll_calc(tc, clk_get_rate(tc->refclk),
-			      crtc_state->mode.clock * 1000,
+			      crtc_state->mode.clock * 1000, IN_SEL_REFCLK,
 			      &adjusted_clock, NULL);
 	if (ret)
 		return ret;
@@ -1657,7 +1694,7 @@ static int tc_edp_atomic_check(struct drm_bridge *bridge,
 	int ret;
 
 	ret = tc_pxl_pll_calc(tc, clk_get_rate(tc->refclk),
-			      crtc_state->mode.clock * 1000,
+			      crtc_state->mode.clock * 1000, IN_SEL_REFCLK,
 			      &adjusted_clock, NULL);
 	if (ret)
 		return ret;
@@ -2267,32 +2304,17 @@ static irqreturn_t tc_irq_handler(int irq, void *arg)
 	return IRQ_HANDLED;
 }
 
-static int tc_mipi_dsi_host_attach(struct tc_data *tc)
+static int tc_mipi_dsi_host_attach(struct tc_data *tc,
+				   struct mipi_dsi_host *host, int dsi_lanes)
 {
 	struct device *dev = tc->dev;
-	struct device_node *host_node;
-	struct device_node *endpoint;
 	struct mipi_dsi_device *dsi;
-	struct mipi_dsi_host *host;
 	const struct mipi_dsi_device_info info = {
 		.type = "tc358767",
 		.channel = 0,
 		.node = NULL,
 	};
-	int dsi_lanes, ret;
-
-	endpoint = of_graph_get_endpoint_by_regs(dev->of_node, 0, -1);
-	dsi_lanes = drm_of_get_data_lanes_count(endpoint, 1, 4);
-	host_node = of_graph_get_remote_port_parent(endpoint);
-	host = of_find_mipi_dsi_host_by_node(host_node);
-	of_node_put(host_node);
-	of_node_put(endpoint);
-
-	if (!host)
-		return -EPROBE_DEFER;
-
-	if (dsi_lanes < 0)
-		return dsi_lanes;
+	int ret;
 
 	dsi = devm_mipi_dsi_device_register_full(dev, host, &info);
 	if (IS_ERR(dsi))
@@ -2303,7 +2325,9 @@ static int tc_mipi_dsi_host_attach(struct tc_data *tc)
 	dsi->lanes = dsi_lanes;
 	dsi->format = MIPI_DSI_FMT_RGB888;
 	dsi->mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_MODE_VIDEO_BURST |
-			  MIPI_DSI_MODE_LPM | MIPI_DSI_CLOCK_NON_CONTINUOUS;
+			  MIPI_DSI_MODE_LPM;
+	if (tc->bridge.type == DRM_MODE_CONNECTOR_DPI || !host->ops->get_hs_clock_rate)
+		dsi->mode_flags |= MIPI_DSI_CLOCK_NON_CONTINUOUS;
 
 	ret = devm_mipi_dsi_attach(dev, dsi);
 	if (ret < 0) {
@@ -2458,6 +2482,9 @@ static int tc_probe(struct i2c_client *client)
 	struct device *dev = &client->dev;
 	const struct drm_bridge_funcs *funcs;
 	struct tc_data *tc;
+	struct mipi_dsi_host *idle __free(tc_disable_dsi_idle) = NULL;
+	struct mipi_dsi_host *host = NULL;
+	int dsi_lanes = 0;
 	int mode;
 	int ret;
 
@@ -2478,6 +2505,32 @@ static int tc_probe(struct i2c_client *client)
 	if (IS_ERR(tc->refclk))
 		return dev_err_probe(dev, PTR_ERR(tc->refclk),
 				     "Failed to get and enable the ref clk\n");
+
+	if (tc->input_connector_dsi) {
+		struct device_node *host_node;
+		struct device_node *endpoint;
+
+		endpoint = of_graph_get_endpoint_by_regs(dev->of_node, 0, -1);
+		dsi_lanes = drm_of_get_data_lanes_count(endpoint, 1, 4);
+		host_node = of_graph_get_remote_port_parent(endpoint);
+		host = of_find_mipi_dsi_host_by_node(host_node);
+		of_node_put(host_node);
+		of_node_put(endpoint);
+
+		if (!host)
+			return -EPROBE_DEFER;
+
+		if (dsi_lanes < 0)
+			return dsi_lanes;
+
+		if (host->ops->enable_idle && host->ops->disable_idle) {
+			ret = host->ops->enable_idle(host, dsi_lanes);
+			if (ret)
+				return dev_err_probe(dev, ret,
+						     "Failed to prepare DSI idle state\n");
+			idle = host;
+		}
+	}
 
 	/* tRSTW = 100 cycles , at 13 MHz that is ~7.69 us */
 	usleep_range(10, 15);
@@ -2587,13 +2640,15 @@ static int tc_probe(struct i2c_client *client)
 			return ret;
 	}
 
+	tc_release_idle(no_free_ptr(idle));
+
 	tc->bridge.of_node = dev->of_node;
 	drm_bridge_add(&tc->bridge);
 
 	i2c_set_clientdata(client, tc);
 
 	if (tc->input_connector_dsi) {			/* DSI input */
-		ret = tc_mipi_dsi_host_attach(tc);
+		ret = tc_mipi_dsi_host_attach(tc, host, dsi_lanes);
 		if (ret) {
 			drm_bridge_remove(&tc->bridge);
 			return dev_err_probe(dev, ret, "Failed to attach DSI host\n");

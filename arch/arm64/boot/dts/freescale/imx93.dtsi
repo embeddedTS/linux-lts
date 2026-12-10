@@ -3,6 +3,7 @@
  * Copyright 2022,2025 NXP
  */
 
+#include <dt-bindings/power/fsl,imx93-power.h>
 #include "imx91_93_common.dtsi"
 
 /{
@@ -157,5 +158,50 @@
 		clocks = <&clk IMX93_CLK_ML_APB>,
 			 <&clk IMX93_CLK_ML>;
 		#power-domain-cells = <0>;
+	};
+};
+
+&{/soc@0} {
+	dsi: dsi@4ae10000 {
+		compatible = "fsl,imx93-mipi-dsi";
+		reg = <0x4ae10000 0x4000>;
+		interrupts = <GIC_SPI 177 IRQ_TYPE_LEVEL_HIGH>;
+		clocks = <&clk IMX93_CLK_MIPI_DSI_GATE>,
+			 <&clk IMX93_CLK_MEDIA_DISP_PIX>,
+			 <&clk IMX93_CLK_MIPI_PHY_CFG>, <&clk IMX93_CLK_24M>;
+		clock-names = "pclk", "pix", "phy_cfg", "phy_ref";
+		fsl,media-blk-ctrl = <&media_blk_ctrl>;
+		power-domains = <&media_blk_ctrl IMX93_MEDIABLK_PD_MIPI_DSI>;
+		status = "disabled";
+
+		ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			port@0 {
+				reg = <0>;
+
+				dsi_from_lcdif: endpoint {
+					remote-endpoint = <&lcdif_to_dsi>;
+				};
+			};
+		};
+	};
+
+	lcdif: display-controller@4ae30000 {
+		compatible = "fsl,imx93-lcdif";
+		reg = <0x4ae30000 0x10000>;
+		interrupts = <GIC_SPI 176 IRQ_TYPE_LEVEL_HIGH>;
+		clocks = <&clk IMX93_CLK_MEDIA_DISP_PIX>,
+			 <&clk IMX93_CLK_LCDIF_GATE>, <&clk IMX93_CLK_MEDIA_AXI>;
+		clock-names = "pix", "axi", "disp_axi";
+		power-domains = <&media_blk_ctrl IMX93_MEDIABLK_PD_LCDIF>;
+		status = "disabled";
+
+		port {
+			lcdif_to_dsi: endpoint {
+				remote-endpoint = <&dsi_from_lcdif>;
+			};
+		};
 	};
 };

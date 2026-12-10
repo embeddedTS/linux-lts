@@ -244,6 +244,7 @@ struct debugfs_entries {
 struct dw_mipi_dsi {
 	struct drm_bridge bridge;
 	struct mipi_dsi_host dsi_host;
+	struct mipi_dsi_host_ops host_ops;
 	struct drm_bridge *panel_bridge;
 	struct device *dev;
 	void __iomem *base;
@@ -534,6 +535,18 @@ static ssize_t dw_mipi_dsi_host_transfer(struct mipi_dsi_host *host,
 	}
 
 	return nb_bytes;
+}
+
+static unsigned long dw_mipi_dsi_get_hs_clock_rate(struct mipi_dsi_host *host)
+{
+	struct dw_mipi_dsi *dsi = host_to_dsi(host);
+	const struct dw_mipi_dsi_plat_data *pdata = dsi->plat_data;
+
+	if (!(dsi_read(dsi, DSI_LPCLK_CTRL) & PHY_TXREQUESTCLKHS) ||
+	    !(dsi_read(dsi, DSI_PHY_STATUS) & PHY_LOCK))
+		return 0;
+
+	return pdata->phy_ops->get_hs_clock_rate(pdata->priv_data);
 }
 
 static const struct mipi_dsi_host_ops dw_mipi_dsi_host_ops = {
@@ -934,6 +947,71 @@ static void dw_mipi_dsi_clear_err(struct dw_mipi_dsi *dsi)
 	dsi_write(dsi, DSI_INT_MSK1, 0);
 }
 
+static int dw_mipi_dsi_enable_idle(struct mipi_dsi_host *host, unsigned int lanes)
+{
+	struct dw_mipi_dsi *dsi = host_to_dsi(host);
+	const struct dw_mipi_dsi_plat_data *pdata = dsi->plat_data;
+	const struct dw_mipi_dsi_phy_ops *ops = pdata->phy_ops;
+	const struct drm_display_mode mode = {
+		/* A 240 Mbit/s lane rate with RGB888. Only LP-11 is driven. */
+		.clock = 10000 * lanes,
+	};
+	int ret;
+
+	if (!lanes || lanes > pdata->max_data_lanes)
+		return -EINVAL;
+
+	dsi->lanes = lanes;
+	ret = ops->get_lane_mbps(pdata->priv_data, &mode, 0, lanes,
+				 MIPI_DSI_FMT_RGB888, &dsi->lane_mbps);
+	if (ret)
+		return ret;
+
+	ret = pm_runtime_resume_and_get(dsi->dev);
+	if (ret < 0)
+		return ret;
+
+	ret = clk_prepare_enable(dsi->pclk);
+	if (ret)
+		goto err_pm;
+
+	dw_mipi_dsi_init(dsi);
+	dw_mipi_dsi_dphy_init(dsi);
+	dw_mipi_dsi_dphy_timing_config(dsi);
+	dw_mipi_dsi_dphy_interface_config(dsi);
+
+	ret = ops->init(pdata->priv_data);
+	if (ret)
+		goto err_clk;
+
+	dw_mipi_dsi_dphy_enable(dsi);
+	dsi_write(dsi, DSI_MODE_CFG, ENABLE_CMD_MODE);
+	dsi_write(dsi, DSI_LPCLK_CTRL, 0);
+	dsi_write(dsi, DSI_PWR_UP, POWERUP);
+	if (ops->power_on)
+		ops->power_on(pdata->priv_data);
+
+	return 0;
+
+err_clk:
+	clk_disable_unprepare(dsi->pclk);
+err_pm:
+	pm_runtime_put(dsi->dev);
+	return ret;
+}
+
+static void dw_mipi_dsi_disable_idle(struct mipi_dsi_host *host)
+{
+	struct dw_mipi_dsi *dsi = host_to_dsi(host);
+	const struct dw_mipi_dsi_plat_data *pdata = dsi->plat_data;
+
+	dw_mipi_dsi_disable(dsi);
+	if (pdata->phy_ops->power_off)
+		pdata->phy_ops->power_off(pdata->priv_data);
+	clk_disable_unprepare(dsi->pclk);
+	pm_runtime_put(dsi->dev);
+}
+
 static void dw_mipi_dsi_bridge_post_atomic_disable(struct drm_bridge *bridge,
 						   struct drm_atomic_state *state)
 {
@@ -1256,7 +1334,14 @@ __dw_mipi_dsi_probe(struct platform_device *pdev,
 	dw_mipi_dsi_debugfs_init(dsi);
 	pm_runtime_enable(dev);
 
-	dsi->dsi_host.ops = &dw_mipi_dsi_host_ops;
+	dsi->host_ops = dw_mipi_dsi_host_ops;
+	if (plat_data->supports_idle_access) {
+		dsi->host_ops.enable_idle = dw_mipi_dsi_enable_idle;
+		dsi->host_ops.disable_idle = dw_mipi_dsi_disable_idle;
+	}
+	if (plat_data->phy_ops->get_hs_clock_rate)
+		dsi->host_ops.get_hs_clock_rate = dw_mipi_dsi_get_hs_clock_rate;
+	dsi->dsi_host.ops = &dsi->host_ops;
 	dsi->dsi_host.dev = dev;
 	ret = mipi_dsi_host_register(&dsi->dsi_host);
 	if (ret) {
