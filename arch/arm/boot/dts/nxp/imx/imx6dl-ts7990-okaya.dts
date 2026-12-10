@@ -9,7 +9,9 @@
 
 / {
 	model = "embeddedTS i.MX6 Solo/DualLite TS-7990 (Okaya)";
-	compatible = "technologic,imx6dl-ts7990-okaya", "fsl,imx6dl";
+	compatible = "technologic,imx6dl-ts7990-okaya",
+		     "technologic,imx6dl-ts7990",
+		     "fsl,imx6dl";
 
 	lcd_display: disp0 {
 		compatible = "fsl,imx-parallel-display";
