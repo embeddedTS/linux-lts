@@ -8,7 +8,7 @@
 #include "imx6ul.dtsi"
 
 / {
-	adc_supercap2: voltage-divider-supercap2 {
+	adc_supercap2: voltage-divider-sup-cap-plus {
 		compatible = "voltage-divider";
 		io-channels = <&ts_supervisor_adc 1>;
 		output-ohms = <1>;
@@ -16,7 +16,7 @@
 		#io-channel-cells = <1>;
 	};
 
-	adc_4v7: voltage-divider-4v7 {
+	adc_4v7: voltage-divider-main-4v7 {
 		compatible = "voltage-divider";
 		io-channels = <&ts_supervisor_adc 2>;
 		output-ohms = <1>;
@@ -24,7 +24,7 @@
 		#io-channel-cells = <1>;
 	};
 
-	adc_5v: voltage-divider-5v {
+	adc_5v: voltage-divider-main-5v {
 		compatible = "voltage-divider";
 		io-channels = <&ts_supervisor_adc 3>;
 		output-ohms = <422>;
@@ -32,7 +32,7 @@
 		#io-channel-cells = <1>;
 	};
 
-	adc_usb5v: voltage-divider-usb5v {
+	adc_usb5v: voltage-divider-usb-otg-5v {
 		compatible = "voltage-divider";
 		io-channels = <&ts_supervisor_adc 4>;
 		output-ohms = <422>;
@@ -48,7 +48,7 @@
 		#io-channel-cells = <1>;
 	};
 
-	adc_charge: voltage-divider-charge {
+	adc_charge: voltage-divider-an-chrg {
 		compatible = "voltage-divider";
 		io-channels = <&ts_supervisor_adc 10>;
 		output-ohms = <1>;

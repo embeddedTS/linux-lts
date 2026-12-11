@@ -12,7 +12,7 @@
 	model = "embeddedTS i.MX6UL TS-7180";
 	compatible = "technologic,ts7180", "fsl,imx6ul";
 
-	adc_5v: voltage-divider-5v {
+	adc_5v: voltage-divider-5v-a {
 		compatible = "voltage-divider";
 		io-channels = <&ts_supervisor_adc 0>;
 		output-ohms = <42200>;
@@ -20,7 +20,7 @@
 		#io-channel-cells = <1>;
 	};
 
-	adc_charge: voltage-divider-charge {
+	adc_charge: voltage-divider-an-chrg {
 		compatible = "voltage-divider";
 		io-channels = <&ts_supervisor_adc 1>;
 		output-ohms = <14700>;
