@@ -1,4 +1,16 @@
 # SPDX-License-Identifier: GPL-2.0
+DTC_FLAGS_imx6dl-ts7990-lxd-revb := -@
+DTC_FLAGS_imx6dl-ts7990-lxd := -@
+DTC_FLAGS_imx6dl-ts7990-microtips-revb := -@
+DTC_FLAGS_imx6dl-ts7990-microtips := -@
+DTC_FLAGS_imx6dl-ts7990-okaya-revb := -@
+DTC_FLAGS_imx6dl-ts7990-okaya := -@
+DTC_FLAGS_imx6q-ts7990-lxd-revb := -@
+DTC_FLAGS_imx6q-ts7990-lxd := -@
+DTC_FLAGS_imx6q-ts7990-microtips-revb := -@
+DTC_FLAGS_imx6q-ts7990-microtips := -@
+DTC_FLAGS_imx6q-ts7990-okaya-revb := -@
+DTC_FLAGS_imx6q-ts7990-okaya := -@
 dtb-$(CONFIG_SOC_IMX1) += \
 	imx1-ads.dtb \
 	imx1-apf9328.dtb
@@ -269,6 +281,7 @@ dtb-$(CONFIG_SOC_IMX6Q) += \
 	imx6q-ts7990-microtips.dtb \
 	imx6q-ts7990-okaya-revb.dtb \
 	imx6q-ts7990-okaya.dtb \
+	imx6qdl-ts7990-dc799-silo.dtbo \
 	imx6q-tx6q-1010.dtb \
 	imx6q-tx6q-1010-comtft.dtb \
 	imx6q-tx6q-1020.dtb \

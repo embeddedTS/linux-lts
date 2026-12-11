@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0+
 /*
- * embeddedTS uC i2c watchdog driver
+ * embeddedTS supervisory microcontroller watchdog driver
  *
  * Copyright (C) 2017, 2023 Technologic Systems, Inc. dba embeddedTS
  *
@@ -8,8 +8,12 @@
  * modern paradigms and does not behave quite the same as the original.
  */
 
+#include <linux/delay.h>
+#include <linux/reboot.h>
 #include <linux/i2c.h>
 #include <linux/module.h>
+#include <linux/of.h>
+#include <linux/platform_device.h>
 #include <linux/watchdog.h>
 
 #define TS_DEFAULT_TIMEOUT 30
@@ -19,8 +23,11 @@ module_param(nowayout, bool, 0);
 MODULE_PARM_DESC(nowayout, "Watchdog cannot be stopped once started default="
 		__MODULE_STRING(WATCHDOG_NOWAYOUT) ")");
 
-/* Global for ts_wdt_poweroff to access needed data */
-static struct i2c_client *ts_wdt_poweroff_dev;
+struct ts_wdt {
+	struct i2c_client *client;
+	struct watchdog_device wdd;
+	bool gen1;
+};
 
 /* The WDT expects 3 values:
  * 0 (command to feed)
@@ -40,102 +47,88 @@ static struct i2c_client *ts_wdt_poweroff_dev;
  * 0xAA
  */
 
-static int ts_wdt_write(struct i2c_client *client, u16 deciseconds)
+static int ts_wdt_gen1_write(struct ts_wdt *ts_wdt, u32 ticks, u8 flags)
 {
+	u8 out[7] = {
+		0x04, 0x00,
+		ticks, ticks >> 8, ticks >> 16, ticks >> 24,
+		flags,
+	};
+	int ret;
+
+	ret = i2c_master_send(ts_wdt->client, out, sizeof(out));
+	if (ret < 0)
+		return ret;
+	if (ret != sizeof(out))
+		return -EIO;
+	return 0;
+}
+
+static int ts_wdt_write(struct ts_wdt *ts_wdt, u16 deciseconds)
+{
+	struct i2c_client *client = ts_wdt->client;
 	u8 out[3];
 	int ret;
-	struct i2c_msg msg;
+
+	if (ts_wdt->gen1)
+		return ts_wdt_gen1_write(ts_wdt, deciseconds * 10, BIT(0));
 
 	out[0] = 0;
-	out[1] = (deciseconds & 0xff00) >> 8;
-	out[2] = deciseconds & 0xff;
-	dev_dbg(&client->dev, "Writing 0x00, 0x%02x, 0x%02x\n",
-		out[1],
-		out[2]);
+	out[1] = deciseconds >> 8;
+	out[2] = deciseconds;
 
-	msg.addr = client->addr;
-	msg.flags = 0;
-	msg.len = 3;
-	msg.buf = out;
-
-	ret = i2c_transfer(client->adapter, &msg, 1);
-	if (ret != 1) {
+	ret = i2c_master_send(client, out, sizeof(out));
+	if (ret != sizeof(out)) {
 		dev_err(&client->dev, "%s: write error, ret=%d\n",
 			__func__, ret);
-		return ret;
+		if (ret < 0)
+			return ret;
+		return -EIO;
 	}
 	return 0;
 }
 
 static int ts_wdt_start(struct watchdog_device *wdd)
 {
-	struct i2c_client *client = to_i2c_client(wdd->parent);
+	struct ts_wdt *ts_wdt = watchdog_get_drvdata(wdd);
 
-	dev_dbg(&client->dev, "%s\n", __func__);
-
-	return ts_wdt_write(client, wdd->timeout * 10);
+	return ts_wdt_write(ts_wdt, wdd->timeout * 10);
 }
 
 static int ts_wdt_stop(struct watchdog_device *wdd)
 {
-	struct i2c_client *client = to_i2c_client(wdd->parent);
+	struct ts_wdt *ts_wdt = watchdog_get_drvdata(wdd);
 
-	dev_dbg(&client->dev, "%s\n", __func__);
-	return ts_wdt_write(client, 3);
+	return ts_wdt_write(ts_wdt, ts_wdt->gen1 ? 0 : 3);
 }
 
-static int ts_wdt_restart(struct watchdog_device *wdd,
-			unsigned long a, void *b)
+static int ts_wdt_poweroff(struct sys_off_data *data)
 {
-	struct i2c_client *client = to_i2c_client(wdd->parent);
-
-	dev_dbg(&client->dev, "%s\n", __func__);
-
-	ts_wdt_write(client, 0);
-	while (1)
-		;
-
-	return 0;
-}
-
-static void ts_wdt_poweroff(void)
-{
-	struct i2c_client *client = ts_wdt_poweroff_dev;
-
-	u8 out[3];
+	struct ts_wdt *wdt = data->cb_data;
+	const u8 command[] = { 0x40, 0xaa, 0xaa };
 	int ret;
-	struct i2c_msg msg;
 
-	dev_dbg(&client->dev, "%s\n", __func__);
-
-	ts_wdt_write(client, 3);
-
-	out[0] = 0x40;
-	out[1] = 0xAA;
-	out[2] = 0xAA;
-
-	msg.addr = client->addr;
-	msg.flags = 0;
-	msg.len = 3;
-	msg.buf = out;
-
-	ret = i2c_transfer(client->adapter, &msg, 1);
-	if (ret != 1) {
-		dev_err(&client->dev, "%s: write error, ret=%d\n",
-			__func__, ret);
+	if (wdt->gen1) {
+		ret = ts_wdt_gen1_write(wdt, 0, BIT(1));
+	} else {
+		ts_wdt_write(wdt, 3);
+		ret = i2c_master_send(wdt->client, command, sizeof(command));
+		if (ret == sizeof(command))
+			ret = 0;
+		else if (ret >= 0)
+			ret = -EIO;
 	}
+	if (ret)
+		dev_err(data->dev, "power-off request failed: %d\n", ret);
+	else
+		mdelay(2000);
 
-
-	while (1)
-		;
+	return NOTIFY_DONE;
 }
 
 static int ts_set_timeout(struct watchdog_device *wdd,
 				   unsigned int timeout)
 {
-	struct i2c_client *client = to_i2c_client(wdd->parent);
-
-	dev_dbg(&client->dev, "%s\n", __func__);
 	wdd->timeout = timeout;
 	return 0;
 }
@@ -151,37 +144,37 @@ static struct watchdog_ops ts_wdt_ops = {
 	.start		= ts_wdt_start,
 	.stop		= ts_wdt_stop,
 	.set_timeout	= ts_set_timeout,
-	.restart	= ts_wdt_restart,
 };
 
-static int ts_wdt_probe(struct i2c_client *client)
+static int ts_wdt_probe(struct platform_device *pdev)
 {
-	int err;
+	struct device *dev = &pdev->dev;
+	struct i2c_client *client = to_i2c_client(dev->parent);
+	struct ts_wdt *ts_wdt;
 	bool enable_early = false;
 	struct watchdog_device *wdd;
+	int err;
 
-	dev_dbg(&client->dev, "%s\n", __func__);
-
-	wdd = devm_kzalloc(&client->dev, sizeof(*wdd), GFP_KERNEL);
-	if (!wdd)
+	ts_wdt = devm_kzalloc(dev, sizeof(*ts_wdt), GFP_KERNEL);
+	if (!ts_wdt)
 		return -ENOMEM;
+	ts_wdt->client = client;
+	ts_wdt->gen1 = of_device_is_compatible(dev->parent->of_node,
+						       "technologic,ts-supervisor-gen1");
+	wdd = &ts_wdt->wdd;
 
 	wdd->info = &ts_wdt_info;
 	wdd->ops = &ts_wdt_ops;
 	wdd->min_timeout = 1;
 	wdd->max_timeout = 6553;
 	wdd->timeout = TS_DEFAULT_TIMEOUT;
-	wdd->parent = &client->dev;
+	wdd->parent = dev;
+	watchdog_init_timeout(wdd, 0, dev);
 
-	if (of_property_read_bool(client->dev.of_node, "enable-early"))
+	if (of_property_read_bool(dev->of_node, "enable-early"))
 		enable_early = true;
-
 	watchdog_set_nowayout(wdd, nowayout);
-
-	i2c_set_clientdata(client, wdd);
-
-	/* We want this handler to be the first priority handler for reboots */
-	watchdog_set_restart_priority(wdd, 255);
+	watchdog_set_drvdata(wdd, ts_wdt);
 
 	/*
 	 * On supported platforms either:
@@ -200,63 +193,33 @@ static int ts_wdt_probe(struct i2c_client *client)
 	if (enable_early)
 		set_bit(WDOG_HW_RUNNING, &wdd->status);
 
-	/*
-	 * On supported platforms, this will generally be the only way to
-	 * correctly power_off the system. So, clobber any other handlers that
-	 * may have already been set but generate some noise if this happens.
-	 */
-	if (pm_power_off != NULL) {
-		dev_err(&client->dev,
-			 "%s: pm_power_off function already registered, overwriting",
-			__func__);
-	}
-	pm_power_off = ts_wdt_poweroff;
-	ts_wdt_poweroff_dev = client;
-
-	err = watchdog_register_device(wdd);
+	err = devm_watchdog_register_device(dev, wdd);
 	if (err)
 		return err;
 
-	dev_info(&client->dev, "Registered embeddedTS microcontroller watchdog\n");
+	/* TS-7553-V2 firmware implements timed sleep only. */
+	if (of_machine_is_compatible("technologic,ts7553v2"))
+		return 0;
 
-	return 0;
+	return devm_register_sys_off_handler(dev, SYS_OFF_MODE_POWER_OFF,
+					     SYS_OFF_PRIO_HIGH, ts_wdt_poweroff,
+					     ts_wdt);
 }
-
-static const struct i2c_device_id ts_wdt_id[] = {
-	{ "ts-wdt", 0 },
-	{ }
-};
-MODULE_DEVICE_TABLE(i2c, ts_wdt_id);
 
 static const struct of_device_id ts_wdt_of_match[] = {
 	{ .compatible = "technologic,ts-wdt", },
-	{ .compatible = "ts_wdt", },
 	{ },
 };
 MODULE_DEVICE_TABLE(of, ts_wdt_of_match);
 
-MODULE_ALIAS("platform:ts-wdt");
-
-static struct i2c_driver ts_wdt_driver = {
+static struct platform_driver ts_wdt_driver = {
 	.driver = {
 		.name	= "ts-wdt",
-		.owner	= THIS_MODULE,
+		.of_match_table = ts_wdt_of_match,
 	},
 	.probe		= ts_wdt_probe,
-	.id_table	= ts_wdt_id,
 };
-
-static int __init ts_wdt_init(void)
-{
-	return i2c_add_driver(&ts_wdt_driver);
-}
-subsys_initcall(ts_wdt_init);
-
-static void __exit ts_wdt_exit(void)
-{
-	i2c_del_driver(&ts_wdt_driver);
-}
-module_exit(ts_wdt_exit);
+module_platform_driver(ts_wdt_driver);
 
 MODULE_AUTHOR("Mark Featherston <mark@embeddedTS.com>");
 MODULE_AUTHOR("Kris Bahnsen <kris@embeddedTS.com>");
