@@ -10,6 +10,7 @@
 #include <linux/kernel.h>
 #include <linux/interrupt.h>
 #include <linux/module.h>
+#include <linux/mutex.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
 #include <linux/property.h>
@@ -19,6 +20,9 @@
 
 /* Gen 1 TS-7100/TS-7180 supervisor registers and status bits. */
 #define GEN1_SILO_STATUS		22
+#define GEN1_SILO_FLAGS			23
+#define GEN1_SILO_DEFAULT_DISABLED	BIT(0)
+#define GEN1_SILO_DEFAULT_CURRENT	24
 #define GEN1_SILO_CURRENT		26
 #define GEN1_SILO_ENABLED		BIT(1)
 #define GEN1_SILO_MET_MIN		BIT(2)
@@ -37,6 +41,8 @@ struct ts_supervisor_silo_info {
 };
 
 struct supervisor_silo {
+	struct mutex settings_lock;
+	int last_behaviour;
 	struct regmap *map;
 	struct i2c_client *client;
 	struct gpio_desc *power_fail;
@@ -124,8 +130,12 @@ static int silo_get(struct power_supply *psy, enum power_supply_property prop,
 		val->intval = GEN1_SILO_MAX_CHARGE_CURRENT_UA;
 		return 0;
 	case POWER_SUPPLY_PROP_CHARGE_BEHAVIOUR:
-		if (!s->map)
-			return -ENODATA;
+		if (!s->map) {
+			val->intval = READ_ONCE(s->last_behaviour);
+			if (val->intval < 0)
+				return -ENODATA;
+			return 0;
+		}
 		ret = regmap_read(s->map, GEN1_SILO_STATUS, &value);
 		if (ret)
 			return ret;
@@ -141,9 +151,11 @@ static int gen1_set(struct power_supply *psy, enum power_supply_property prop,
 		    const union power_supply_propval *val)
 {
 	struct supervisor_silo *s = power_supply_get_drvdata(psy);
-	unsigned int value;
+	unsigned int value, saved;
 	u8 bytes[2];
 	int ret;
+
+	guard(mutex)(&s->settings_lock);
 
 	switch (prop) {
 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT:
@@ -153,6 +165,15 @@ static int gen1_set(struct power_supply *psy, enum power_supply_property prop,
 		value = val->intval / 1000;
 		bytes[0] = value >> 8;
 		bytes[1] = value;
+		ret = gen1_read_word(s, GEN1_SILO_DEFAULT_CURRENT, &saved);
+		if (ret)
+			return ret;
+		if (saved != value) {
+			ret = regmap_bulk_write(s->map, GEN1_SILO_DEFAULT_CURRENT,
+						bytes, sizeof(bytes));
+			if (ret)
+				return ret;
+		}
 		ret = regmap_bulk_write(s->map, GEN1_SILO_CURRENT, bytes, sizeof(bytes));
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_BEHAVIOUR:
@@ -160,6 +181,10 @@ static int gen1_set(struct power_supply *psy, enum power_supply_property prop,
 		    val->intval != POWER_SUPPLY_CHARGE_BEHAVIOUR_INHIBIT_CHARGE)
 			return -EINVAL;
 		value = val->intval == POWER_SUPPLY_CHARGE_BEHAVIOUR_AUTO ? GEN1_SILO_ENABLED : 0;
+		ret = regmap_update_bits(s->map, GEN1_SILO_FLAGS, GEN1_SILO_DEFAULT_DISABLED,
+					 value ? 0 : GEN1_SILO_DEFAULT_DISABLED);
+		if (ret)
+			return ret;
 		ret = regmap_update_bits(s->map, GEN1_SILO_STATUS,
 					 GEN1_SILO_ENABLED | GEN1_SILO_MET_MIN, value);
 		break;
@@ -217,11 +242,13 @@ static int gen0_set(struct power_supply *psy, enum power_supply_property prop,
 	else
 		return -EINVAL;
 	/* On TS-4100, either command also clears push-switch reset enable. */
+	guard(mutex)(&s->settings_lock);
 	ret = i2c_master_send(s->client, &command, 1);
 	if (ret < 0)
 		return ret;
 	if (ret != 1)
 		return -EIO;
+	WRITE_ONCE(s->last_behaviour, val->intval);
 	power_supply_changed(psy);
 	mod_delayed_work(system_wq, &s->work, 0);
 	return 0;
@@ -330,6 +357,8 @@ static int ts_supervisor_silo_probe(struct platform_device *pdev)
 	}
 	s->min_charge_mv = info->min_charge_mv;
 	s->max_charge_mv = info->max_charge_mv;
+	mutex_init(&s->settings_lock);
+	s->last_behaviour = -1;
 	s->last_capacity = -1;
 	s->voltage = devm_iio_channel_get(dev, "supercap");
 	if (IS_ERR(s->voltage))
