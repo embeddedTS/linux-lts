@@ -9,7 +9,10 @@
 
 / {
 	model = "embeddedTS i.MX6 Quad TS-7990 (Okaya)";
-	compatible = "fsl,imx6q-ts7990", "fsl,imx6q";
+	compatible = "technologic,imx6q-ts7990-okaya-revb",
+		     "technologic,imx6q-ts7990-okaya",
+		     "technologic,imx6q-ts7990",
+		     "fsl,imx6q";
 
 	lcd_display: disp0 {
 		compatible = "fsl,imx-parallel-display";

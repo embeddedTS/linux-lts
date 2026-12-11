@@ -10,5 +10,7 @@
 
 / {
 	model = "embeddedTS i.MX6UL TS-7100 (3)";
-	compatible = "technologic,ts7100", "fsl,imx6ul";
+	compatible = "technologic,imx6ul-ts7100-3",
+		     "technologic,imx6ul-ts7100",
+		     "fsl,imx6ul";
 };
