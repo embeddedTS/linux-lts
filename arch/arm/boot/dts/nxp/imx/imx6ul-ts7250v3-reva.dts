@@ -10,6 +10,9 @@
 
 / {
 	model = "embeddedTS i.MX6UL TS-7250-V3 (REV A)";
+	compatible = "technologic,imx6ul-ts7250v3-reva",
+		     "technologic,imx6ul-ts7250v3",
+		     "fsl,imx6ul";
 };
 
 &wdt {

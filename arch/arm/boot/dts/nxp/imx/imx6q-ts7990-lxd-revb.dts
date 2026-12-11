@@ -9,7 +9,10 @@
 
 / {
 	model = "embeddedTS i.MX6 Quad TS-7990 (LXD) REV B";
-	compatible = "fsl,imx6q-ts7990", "fsl,imx6q";
+	compatible = "technologic,imx6q-ts7990-lxd-revb",
+		     "technologic,imx6q-ts7990-lxd",
+		     "technologic,imx6q-ts7990",
+		     "fsl,imx6q";
 
 	lcd_lvds0: disp0 {
 		compatible = "panel-lvds";
