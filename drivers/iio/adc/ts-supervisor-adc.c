@@ -19,7 +19,6 @@ struct ts_supervisor_adc_channel {
 	const char *label;
 	unsigned int reg;
 	bool temperature;
-	bool raw_temperature;
 	int raw_format;
 	int scale;
 	int scale2;
@@ -45,11 +44,6 @@ struct ts_supervisor_adc_chip {
 #define TS_SUPERVISOR_TEMP_CHAN(n) { \
 	.type = IIO_TEMP, .indexed = 1, .channel = (n), \
 	.info_mask_separate = BIT(IIO_CHAN_INFO_PROCESSED), \
-}
-
-#define TS_SUPERVISOR_RAW_TEMP_CHAN(n) { \
-	.type = IIO_TEMP, .indexed = 1, .channel = (n), \
-	.info_mask_separate = BIT(IIO_CHAN_INFO_RAW), \
 }
 
 #define TS_SUPERVISOR_RAW_CURRENT_CHAN(n) { \
@@ -180,17 +174,14 @@ static const struct ts_supervisor_adc_channel ts7680_channels[] = {
 	[1] = TS_SUPERVISOR_GEN0_CHAN("AN_SCAP_2", 2),
 	[2] = TS_SUPERVISOR_GEN0_CHAN("AN_VINT", 4),
 	[3] = TS_SUPERVISOR_GEN0_CHAN("AN_VIN", 6),
-	[4] = TS_SUPERVISOR_GEN0_CHAN("5V_BOOST", 8),
+	[4] = TS_SUPERVISOR_GEN0_CHAN("AN_BOOST", 8),
 	[5] = TS_SUPERVISOR_GEN0_CHAN("AN_AUX_3.3V", 10),
 	[6] = TS_SUPERVISOR_GEN0_CHAN("CPU_1.8V", 12),
 	[7] = TS_SUPERVISOR_GEN0_CHAN("CPU_CORE", 18),
 	[8] = TS_SUPERVISOR_GEN0_CHAN("AN_CHRG_2", 20),
 	[9] = TS_SUPERVISOR_GEN0_CHAN("RAM_1.8V", 22),
 	[10] = TS_SUPERVISOR_GEN0_CHAN("AN_CPU_3.3V", 24),
-	[11] = {
-		.label = "TEMP_RAW", .reg = 26, .temperature = true,
-		.raw_temperature = true, .raw_format = IIO_VAL_INT,
-	},
+	[11] = { .label = "TEMP", .reg = 26, .temperature = true },
 };
 
 static const struct ts_supervisor_adc_channel ts7970_channels[] = {
@@ -247,7 +238,7 @@ static const struct iio_chan_spec ts7680_iio_channels[] = {
 	TS_SUPERVISOR_CHAN(4), TS_SUPERVISOR_CHAN(5),
 	TS_SUPERVISOR_CHAN(6), TS_SUPERVISOR_CHAN(7),
 	TS_SUPERVISOR_CHAN(8), TS_SUPERVISOR_CHAN(9),
-	TS_SUPERVISOR_CHAN(10), TS_SUPERVISOR_RAW_TEMP_CHAN(11),
+	TS_SUPERVISOR_CHAN(10), TS_SUPERVISOR_TEMP_CHAN(11),
 };
 
 static const struct iio_chan_spec ts7970_iio_channels[] = {
@@ -312,6 +303,7 @@ static const struct ts_supervisor_adc_chip ts7680_chip = {
 	.num_channels = ARRAY_SIZE(ts7680_iio_channels),
 	.snapshot_size = 28,
 	.gen0 = true,
+	.micro_temperature = true,
 };
 
 static const struct ts_supervisor_adc_chip ts7970_chip = {
@@ -415,7 +407,7 @@ static int ts_supervisor_adc_read(struct iio_dev *indio,
 		*val = sample * 1000;
 		return IIO_VAL_INT;
 	case IIO_CHAN_INFO_RAW:
-		if (channel->temperature && !channel->raw_temperature)
+		if (channel->temperature)
 			return -EINVAL;
 		ret = ts_supervisor_adc_read_sample(adc, channel, &sample);
 		if (ret)
