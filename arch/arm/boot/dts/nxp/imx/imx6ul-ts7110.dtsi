@@ -1,0 +1,805 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Copyright (C) 2026 Technologic Systems, Inc. dba embeddedTS
+ */
+
+#include <dt-bindings/leds/common.h>
+
+/ {
+	aliases {
+		gpio5 = &fpga_gpio0;
+		gpio6 = &fpga_gpio1;
+		gpio7 = &fpga_gpio2;
+	};
+
+	chosen {
+		stdout-path = &uart1;
+	};
+
+	memory@80000000 {
+		device_type = "memory";
+		reg = <0x80000000 0>;
+	};
+
+	lcd_backlight: backlight {
+		compatible = "gpio-backlight";
+		gpios = <&fpga_gpio2 14 GPIO_ACTIVE_LOW>;
+		default-on;
+	};
+
+	led-controller {
+		pinctrl-names = "default";
+		pinctrl-0 = <&pinctrl_cpu_leds>;
+		compatible = "gpio-leds";
+
+		led-0 {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_POWER;
+			gpios = <&gpio1 19 GPIO_ACTIVE_LOW>;
+			default-state = "on";
+		};
+
+		led-1 {
+			color = <LED_COLOR_ID_RED>;
+			function = LED_FUNCTION_STATUS;
+			gpios = <&gpio1 18 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		led-2 {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_INDICATOR;
+			gpios = <&fpga_gpio1 9 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		led-3 {
+			color = <LED_COLOR_ID_RED>;
+			function = LED_FUNCTION_INDICATOR;
+			gpios = <&fpga_gpio1 8 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+	};
+
+	i2c_mikrobus: i2c-mikrobus {
+		compatible = "i2c-gpio";
+		pinctrl-names = "default";
+		pinctrl-0 = <&pinctrl_mikrobus_i2c>;
+
+		sda-gpios = <&gpio5 4 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		scl-gpios = <&gpio5 5 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+
+		i2c-gpio,delay-us = <5>; /* 100 kHz */
+
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		status = "okay";
+	};
+
+	reg_lcd_2v8: regulator-lcd-2v8 {
+		compatible = "regulator-fixed";
+		regulator-name = "LCD_2.8V";
+		regulator-min-microvolt = <2890000>;
+		regulator-max-microvolt = <2890000>;
+		regulator-always-on;
+	};
+
+	reg_3v3: regulator-3v3 {
+		compatible = "regulator-fixed";
+		regulator-name = "3V3";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+	};
+
+	reg_lcdif_enable: regulator-lcdif-en {
+		compatible = "regulator-fixed";
+		regulator-name = "LCDIF_EN";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		gpio = <&fpga_gpio2 1 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		regulator-boot-on;
+		regulator-always-on;
+	};
+
+	reg_adc_vref_2v5: regulator-adc-vref {
+		compatible = "regulator-fixed";
+		regulator-name = "ADC_VREF";
+		regulator-min-microvolt = <2500000>;
+		regulator-max-microvolt = <2500000>;
+		regulator-boot-on;
+		regulator-always-on;
+	};
+
+	fpga_clk_weim_bclk: fpga_clk_weim_bclk {
+		#clock-cells = <0>;
+		compatible = "fixed-clock";
+		clock-frequency = <49500000>;
+	};
+
+	panel {
+		label = "st7789v";
+		compatible = "panel-dpi";
+		panel-timing {
+			clock-frequency = <7000000>;
+			backlight = <&lcd_backlight>;
+			power-supply = <&reg_lcd_2v8>;
+			hactive = <240>;
+			vactive = <320>;
+			hfront-porch = <38>;
+			hback-porch = <10>;
+			hsync-len = <10>;
+			vback-porch = <4>;
+			vfront-porch = <8>;
+			vsync-len = <4>;
+			hsync-active = <0>;
+			vsync-active = <0>;
+			de-active = <1>;
+		};
+
+		port {
+			panel_in: endpoint {
+				remote-endpoint = <&display_out>;
+			};
+		};
+	};
+};
+
+&adc1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_adc1>;
+	vref-supply = <&reg_adc_vref_2v5>;
+	status = "okay";
+};
+
+&can2 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_flexcan2>;
+	status = "okay";
+};
+
+&ecspi3 {
+	num-cs = <1>;
+	cs-gpios = <&gpio4 12 GPIO_ACTIVE_LOW>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_ecspi3>;
+	status = "okay";
+
+	wilc3000: wifi@0 {
+		compatible = "microchip,wilc3000";
+		reg = <0>;
+		spi-max-frequency = <20000000>;
+		reset-gpios = <&fpga_gpio1 7 GPIO_ACTIVE_HIGH>;
+		chip_en-gpios = <&gpio1 14 GPIO_ACTIVE_HIGH>;
+		interrupt-parent = <&gpio1>;
+		interrupts = <11 IRQ_TYPE_EDGE_FALLING>;
+	};
+};
+
+&ecspi4 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_mikrobus_spi>;
+	cs-gpios = <&gpio2 15 GPIO_ACTIVE_LOW>;
+	status = "okay";
+
+	mikrobus_spi: spi@0 {
+		compatible = "technologic,spi-header";
+		reg = <0>;
+		spi-max-frequency = <10000000>;
+		status = "okay";
+	};
+};
+
+&fec1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_enet1>;
+	phy-mode = "rmii";
+	phy-handle = <&ethphy0>;
+	phy-supply = <&reg_3v3>;
+	status = "okay";
+
+	mdio {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		ethphy0: ethernet-phy@2 {
+			clocks = <&clks IMX6UL_CLK_ENET_REF>;
+			clock-names = "rmii-ref";
+			compatible = "ethernet-phy-ieee802.3-c22";
+			reg = <2>;
+		};
+	};
+};
+
+&i2c1 {
+	clock-frequency = <100000>;
+	pinctrl-names = "default", "gpio";
+	pinctrl-0 = <&pinctrl_i2c1>;
+	pinctrl-1 = <&pinctrl_i2c1_gpio>;
+	scl-gpios = <&gpio1 2 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+	sda-gpios = <&gpio1 3 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+	status = "okay";
+
+	m41t00s: rtc@68 {
+		compatible = "st,m41t00";
+		reg = <0x68>;
+	};
+
+	ism330: gyro@6a {
+		compatible = "st,ism330dlc";
+		pinctrl-names = "default";
+		pinctrl-0 = <&pinctrl_ism330>;
+		reg = <0x6a>;
+		interrupt-parent = <&gpio5>;
+		interrupts = <2 IRQ_TYPE_LEVEL_HIGH>;
+	};
+
+	st_magn: magnetometer@1e {
+		compatible = "st,iis2mdc";
+		/* This option isn't valid on this part as it only supports
+		 * a single drdy pin. However, the driver defaults to int2 if
+		 * not drdy pin is specified which the driver errors on if int2
+		 * is set for this specific part.
+		 */
+		st,drdy-int-pin = <1>;
+		reg = <0x1e>;
+	};
+};
+
+&iomuxc {
+	pinctrl-names = "default";
+	pinctrl-0 = <&ts7110_pinctrl_hog &pinctrl_mikrobus_gpio>;
+
+	imx6ul-ts7110 {
+		ts7110_pinctrl_hog: ts7110hoggrp {
+			fsl,pins = <
+			MX6UL_PAD_JTAG_TDO__GPIO1_IO12		0x1b020 /* Rev B Strap */
+			MX6UL_PAD_LCD_DATA09__GPIO3_IO14	0x13020 /* GPIO3_IO14 */
+			MX6UL_PAD_SNVS_TAMPER0__GPIO5_IO00	0x1b020 /* POWER_FAIL_3V */
+			MX6UL_PAD_SNVS_TAMPER6__GPIO5_IO06	0x1b020 /* GPIO5_IO06 */
+			MX6UL_PAD_SNVS_TAMPER7__GPIO5_IO07	0x1b020 /* FPGA_2 */
+			MX6UL_PAD_SNVS_TAMPER8__GPIO5_IO08	0x1b020 /* FPGA_3 */
+			MX6UL_PAD_SNVS_TAMPER9__GPIO5_IO09	0x1b020 /* FPGA_4 */
+			>;
+		};
+
+		pinctrl_cpu_leds: cpuledgrp {
+			fsl,pins = <
+				MX6UL_PAD_UART1_CTS_B__GPIO1_IO18	0x1b020
+				MX6UL_PAD_UART1_RTS_B__GPIO1_IO19	0x1b020
+			>;
+		};
+
+		pinctrl_enet1: enet1grp {
+			fsl,pins = <
+				MX6UL_PAD_GPIO1_IO07__ENET1_MDC		0x1b0b0
+				MX6UL_PAD_GPIO1_IO06__ENET1_MDIO	0x1b0b0
+				MX6UL_PAD_ENET1_RX_EN__ENET1_RX_EN	0x1b0b0
+				MX6UL_PAD_ENET1_RX_ER__ENET1_RX_ER	0x1b0b0
+				MX6UL_PAD_ENET1_RX_DATA0__ENET1_RDATA00	0x1b0b0
+				MX6UL_PAD_ENET1_RX_DATA1__ENET1_RDATA01	0x1b0b0
+				MX6UL_PAD_ENET1_TX_EN__ENET1_TX_EN	0x1b0b0
+				MX6UL_PAD_ENET1_TX_DATA0__ENET1_TDATA00	0x1b0b0
+				MX6UL_PAD_ENET1_TX_DATA1__ENET1_TDATA01	0x1b0b0
+				MX6UL_PAD_ENET1_TX_CLK__ENET1_REF_CLK1	0x4001b031
+			>;
+		};
+
+		pinctrl_flexcan2: flexcan2grp {
+			fsl,pins = <
+				MX6UL_PAD_UART2_CTS_B__FLEXCAN2_TX	0x1b020
+				MX6UL_PAD_UART2_RTS_B__FLEXCAN2_RX	0x1b020
+			>;
+		};
+
+		pinctrl_ism330: ism330grp {
+			fsl,pins = <
+				MX6UL_PAD_SNVS_TAMPER2__GPIO5_IO02	0x1b020
+			>;
+		};
+
+		pinctrl_i2c1: i2c1grp {
+			fsl,pins = <
+				MX6UL_PAD_GPIO1_IO02__I2C1_SCL		0x4001a8b0
+				MX6UL_PAD_GPIO1_IO03__I2C1_SDA		0x4001a8b0
+			>;
+		};
+
+		pinctrl_i2c1_gpio: i2c1grpgpio {
+			fsl,pins = <
+				MX6UL_PAD_GPIO1_IO02__GPIO1_IO02	0x4001a8b0
+				MX6UL_PAD_GPIO1_IO03__GPIO1_IO03	0x4001a8b0
+			>;
+		};
+
+		pinctrl_lcd_ctrl: lcd_ctrl {
+			fsl,pins = <
+				/*
+				 * All pins are: Hyst., 100k PU, Med. speed,
+				 * High DSE, Fast SR.
+				 */
+				/* lcdif data */
+				MX6UL_PAD_LCD_DATA02__LCDIF_DATA02	0x1b0b9
+				MX6UL_PAD_LCD_DATA03__LCDIF_DATA03	0x1b0b9
+				MX6UL_PAD_LCD_DATA04__LCDIF_DATA04	0x1b0b9
+				MX6UL_PAD_LCD_DATA05__LCDIF_DATA05	0x1b0b9
+				MX6UL_PAD_LCD_DATA06__LCDIF_DATA06	0x1b0b9
+				MX6UL_PAD_LCD_DATA07__LCDIF_DATA07	0x1b0b9
+				MX6UL_PAD_LCD_DATA10__LCDIF_DATA10	0x1b0b9
+				MX6UL_PAD_LCD_DATA11__LCDIF_DATA11	0x1b0b9
+				MX6UL_PAD_LCD_DATA12__LCDIF_DATA12	0x1b0b9
+				MX6UL_PAD_LCD_DATA13__LCDIF_DATA13	0x1b0b9
+				MX6UL_PAD_LCD_DATA14__LCDIF_DATA14	0x1b0b9
+				MX6UL_PAD_LCD_DATA15__LCDIF_DATA15	0x1b0b9
+				MX6UL_PAD_LCD_DATA18__LCDIF_DATA18	0x1b0b9
+				MX6UL_PAD_LCD_DATA19__LCDIF_DATA19	0x1b0b9
+				MX6UL_PAD_LCD_DATA20__LCDIF_DATA20	0x1b0b9
+				MX6UL_PAD_LCD_DATA21__LCDIF_DATA21	0x1b0b9
+				MX6UL_PAD_LCD_DATA22__LCDIF_DATA22	0x1b0b9
+				MX6UL_PAD_LCD_DATA23__LCDIF_DATA23	0x1b0b9
+
+				/* lcdif ctrl */
+				MX6UL_PAD_LCD_CLK__LCDIF_CLK		0x1b0b9
+				MX6UL_PAD_LCD_ENABLE__LCDIF_ENABLE	0x1b0b9
+				MX6UL_PAD_LCD_HSYNC__LCDIF_HSYNC	0x1b0b9
+				MX6UL_PAD_LCD_VSYNC__LCDIF_VSYNC	0x1b0b9
+			>;
+		};
+
+		pinctrl_uart1: uart1grp {
+			fsl,pins = <
+				MX6UL_PAD_UART1_TX_DATA__UART1_DCE_TX	0x1b0b1
+				MX6UL_PAD_UART1_RX_DATA__UART1_DCE_RX	0x1b0b1
+			>;
+		};
+
+		pinctrl_uart7: uart7grp {
+			fsl,pins = <
+				MX6UL_PAD_LCD_DATA17__UART7_DCE_RX	0x1b0b1
+				MX6UL_PAD_LCD_DATA16__UART7_DCE_TX	0x1b0b1
+			>;
+		};
+
+		pinctrl_usdhc1: usdhc1grp {
+			fsl,pins = <
+				MX6UL_PAD_SD1_CMD__USDHC1_CMD		0x17059
+				MX6UL_PAD_SD1_CLK__USDHC1_CLK		0x10071
+				MX6UL_PAD_SD1_DATA0__USDHC1_DATA0	0x17059
+				MX6UL_PAD_SD1_DATA1__USDHC1_DATA1	0x17059
+				MX6UL_PAD_SD1_DATA2__USDHC1_DATA2	0x17059
+				MX6UL_PAD_SD1_DATA3__USDHC1_DATA3	0x17059
+			>;
+		};
+
+		pinctrl_weim_fpga: weimfpgagrp {
+			fsl,pins = <
+				MX6UL_PAD_CSI_MCLK__GPIO4_IO17		0xb029
+				MX6UL_PAD_CSI_PIXCLK__EIM_OE		0x1b029
+				MX6UL_PAD_CSI_VSYNC__EIM_RW			0x1b029
+				MX6UL_PAD_CSI_HSYNC__EIM_LBA_B		0x1b029
+				MX6UL_PAD_NAND_DQS__EIM_WAIT		0x1b029
+				MX6UL_PAD_NAND_WP_B__EIM_BCLK		0x1b029
+				MX6UL_PAD_NAND_DATA07__EIM_AD15		0x1b029
+				MX6UL_PAD_NAND_DATA06__EIM_AD14		0x1b029
+				MX6UL_PAD_NAND_DATA05__EIM_AD13		0x1b029
+				MX6UL_PAD_NAND_DATA04__EIM_AD12		0x1b029
+				MX6UL_PAD_NAND_DATA03__EIM_AD11		0x1b029
+				MX6UL_PAD_NAND_DATA02__EIM_AD10		0x1b029
+				MX6UL_PAD_NAND_DATA01__EIM_AD09		0x1b029
+				MX6UL_PAD_NAND_DATA00__EIM_AD08		0x1b029
+				MX6UL_PAD_CSI_DATA07__EIM_AD07		0x1b029
+				MX6UL_PAD_CSI_DATA06__EIM_AD06		0x1b029
+				MX6UL_PAD_CSI_DATA05__EIM_AD05		0x1b029
+				MX6UL_PAD_CSI_DATA04__EIM_AD04		0x1b029
+				MX6UL_PAD_CSI_DATA03__EIM_AD03		0x1b029
+				MX6UL_PAD_CSI_DATA02__EIM_AD02		0x1b029
+				MX6UL_PAD_CSI_DATA01__EIM_AD01		0x1b029
+				MX6UL_PAD_CSI_DATA00__EIM_AD00		0x1b029
+				/* FPGA IRQ */
+				MX6UL_PAD_SNVS_TAMPER1__GPIO5_IO01	0x1b029
+				/* FPGA IRQ2 */
+				MX6UL_PAD_NAND_ALE__GPIO4_IO10		0x1b029
+			>;
+		};
+
+		pinctrl_wdog: wdoggrp {
+			fsl,pins = <
+				MX6UL_PAD_LCD_RESET__WDOG1_WDOG_ANY	0x30b0
+			>;
+		};
+
+		pinctrl_adc1: adc1grp {
+			fsl,pins = <
+				MX6UL_PAD_GPIO1_IO00__GPIO1_IO00	0x1a020 /* ADC Channel 4 */
+				MX6UL_PAD_GPIO1_IO01__GPIO1_IO01	0x1a020 /* ADC Channel 5 */
+				MX6UL_PAD_GPIO1_IO04__GPIO1_IO04	0x1a020 /* ADC Channel 0 */
+				MX6UL_PAD_GPIO1_IO05__GPIO1_IO05	0x1a020 /* ADC Channel 1 */
+				MX6UL_PAD_GPIO1_IO08__GPIO1_IO08	0x1a020 /* ADC Channel 2 */
+				MX6UL_PAD_GPIO1_IO09__GPIO1_IO09	0x1a020 /* ADC Channel 3 */
+			>;
+		};
+
+		pinctrl_ecspi3: ecspi3grp {
+			fsl,pins = <
+				MX6UL_PAD_JTAG_TCK__GPIO1_IO14		0x1b020
+				MX6UL_PAD_JTAG_TMS__GPIO1_IO11		0x1b020
+				MX6UL_PAD_NAND_CE0_B__ECSPI3_SCLK	0x1b020
+				MX6UL_PAD_NAND_CE1_B__ECSPI3_MOSI	0x1b020
+				MX6UL_PAD_NAND_CLE__ECSPI3_MISO		0x1b020
+				MX6UL_PAD_NAND_READY_B__GPIO4_IO12	0x1b020
+			>;
+		};
+
+		pinctrl_uart2: uart2grp {
+			fsl,pins = <
+				MX6UL_PAD_UART2_RX_DATA__UART2_DCE_RX	0x1b0b1
+				MX6UL_PAD_UART2_TX_DATA__UART2_DCE_TX	0x1b0b1
+			>;
+		};
+
+		pinctrl_uart3: uart3grp {
+			fsl,pins = <
+				MX6UL_PAD_UART3_CTS_B__UART3_DCE_CTS	0x1b0b1
+				MX6UL_PAD_UART3_RTS_B__UART3_DCE_RTS	0x1b0b1
+				MX6UL_PAD_UART3_RX_DATA__UART3_DCE_RX	0x1b0b1
+				MX6UL_PAD_UART3_TX_DATA__UART3_DCE_TX	0x1b0b1
+			>;
+		};
+
+		pinctrl_uart5: uart5grp {
+			fsl,pins = <
+				MX6UL_PAD_UART5_RX_DATA__UART5_DCE_RX	0x1b0b1
+				MX6UL_PAD_UART5_TX_DATA__UART5_DCE_TX	0x1b0b1
+			>;
+		};
+
+		pinctrl_mikrobus_spi: mikrobusspigrp {
+			fsl,pins = <
+				MX6UL_PAD_ENET2_TX_DATA1__ECSPI4_SCLK	0x1b0b0 /* MIKRO_SPI_CLK */
+				MX6UL_PAD_ENET2_TX_EN__ECSPI4_MOSI		0x1b0b0 /* MIKRO_SPI_MOSI */
+				MX6UL_PAD_ENET2_TX_CLK__ECSPI4_MISO		0x1b0b0 /* MIKRO_SPI_MISO */
+				MX6UL_PAD_ENET2_RX_ER__GPIO2_IO15		0x1b0b0 /* MIKRO_SPI_CS# */
+			>;
+		};
+
+		pinctrl_mikrobus_uart: mikrobusuartgrp {
+			fsl,pins = <
+				MX6UL_PAD_UART4_TX_DATA__UART4_DCE_TX	0x1b0b1
+				MX6UL_PAD_UART4_RX_DATA__UART4_DCE_RX	0x1b0b1
+			>;
+		};
+
+		pinctrl_mikrobus_i2c: mikrobusi2cgrp {
+			fsl,pins = <
+				MX6UL_PAD_SNVS_TAMPER4__GPIO5_IO04	0x4001b8b0 /* MIKRO_I2C_DAT */
+				MX6UL_PAD_SNVS_TAMPER5__GPIO5_IO05	0x4001b8b0 /* MIKRO_I2C_CLK */
+			>;
+		};
+
+		pinctrl_mikrobus_gpio: mikrobusgpiogrp {
+			fsl,pins = <
+				MX6UL_PAD_ENET2_TX_DATA0__GPIO2_IO11	0x1b0b0	/* MIKRO_RST */
+				MX6UL_PAD_ENET2_RX_EN__GPIO2_IO10	0x1b0b0	/* MIKRO_INT */
+				MX6UL_PAD_JTAG_TDI__GPIO1_IO13		0x1b0b0	/* MIKRO_AN  */
+			>;
+		};
+	};
+};
+
+&lcdif {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_lcd_ctrl>;
+	lcd-supply = <&reg_lcdif_enable>;
+	status = "okay";
+
+	port {
+		display_out: endpoint {
+			remote-endpoint = <&panel_in>;
+		};
+	};
+};
+
+&snvs_rtc {
+	status = "disabled";
+};
+
+&uart1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_uart1>;
+	status = "okay";
+};
+
+&uart2 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_uart2>;
+	status = "okay";
+};
+
+&uart3 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_uart3>;
+	status = "okay";
+	uart-has-rtscts;
+};
+
+&uart4 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_mikrobus_uart>;
+	status = "okay";
+};
+
+&uart5 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_uart5>;
+	status = "okay";
+};
+
+&uart7 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_uart7>;
+	status = "okay";
+};
+
+&usdhc1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_usdhc1>;
+	no-1-8-v;
+	disable-wp;
+	broken-cd;
+	bus-width = <4>;
+	status = "okay";
+};
+
+&usbotg1 {
+	dr_mode = "host";
+	disable-over-current;
+	status = "okay";
+};
+
+&usbotg2 {
+	dr_mode = "host";
+	disable-over-current;
+	status = "okay";
+};
+
+&weim {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_weim_fpga>;
+	clocks = <&clks IMX6UL_CLK_EIM>, <&clks IMX6UL_CLK_EIM_SLOW_SEL>;
+	ranges = <0 0 0x50000000 0x08000000>;
+	status = "okay";
+
+	#address-cells = <2>;
+	#size-cells = <1>;
+
+	fpga: bus@50000000 {
+		compatible = "simple-bus";
+		reg = <0 0x50000000 0x00010000>;
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges = <0 0 0 0x10000>;
+
+		fsl,weim-cs-timing = <
+			0x0161030F	/* EIM_CSnGCR1 @ 0x021b8000 */
+			0x00000000	/* EIM_CSnGCR2 @ 0x021b8004 */
+			0x03000000	/* EIM_CSnRCR1 @ 0x021b8008 */
+			0x00000000	/* EIM_CSnRCR2 @ 0x021b800c */
+			0x01000000	/* EIM_CSnWCR1 @ 0x021b8010 */
+			0		/* EIM_CSnWCR2 @ 0x021b8014 */
+		>;
+
+		fpga_syscon: bus@50004000 {
+			compatible = "simple-bus";
+			#address-cells = <0x1>;
+			#size-cells = <0x1>;
+			reg = <0x4000 0x58>;
+			ranges = <0 0x4000 0x100>;
+
+			fpga_gpio0: gpio@50004010 {
+				compatible = "technologic,ts71xxweim-gpio";
+				reg = <0x10 0x08>, <0x80 0x10>;
+				gpio-controller;
+				#gpio-cells = <2>;
+
+				interrupt-parent = <&fpga_intc>;
+				interrupts = <21 IRQ_TYPE_LEVEL_HIGH>;
+
+				interrupt-controller;
+				#interrupt-cells = <1>;
+			};
+
+			fpga_gpio1: gpio@50004040 {
+				compatible = "technologic,ts71xxweim-gpio";
+				reg = <0x40 0x08>;
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+
+			fpga_gpio2: gpio@50004050 {
+				compatible = "technologic,ts71xxweim-gpio";
+				reg = <0x50 0x08>;
+				gpio-controller;
+				#gpio-cells = <2>;
+			};
+
+			fpga_intc: interrupt-controller@50004024 {
+				compatible = "technologic,ts71xxweim-intc";
+
+				interrupt-controller;
+				#interrupt-cells = <1>;
+				reg = <0x00 0x50>;
+
+				interrupt-parent = <&gpio5>;
+				interrupts = <1 IRQ_TYPE_LEVEL_HIGH>;
+			};
+		};
+
+		fpga_uart0: serial@50000000 {
+			compatible = "ns16550a";
+			device_type = "serial";
+			current-speed = <115200>;
+			reg-shift = <1>;
+			reg-io-width = <1>;
+			reg = <0 16>;
+			clock-frequency = <1843200>;
+			interrupt-parent = <&fpga_intc>;
+			interrupts = <0>;
+		};
+
+		opencores_spi0: spi@50000120 {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			compatible = "opencores,spi-oc";
+			reg = <0x120 32>;
+			interrupt-parent = <&fpga_intc>;
+			interrupts = <10>;
+			clocks = <&fpga_clk_weim_bclk>;
+			clock-names = "spi-oc-clk";
+			num-cs = <3>;
+
+			spifram: eeprom@1 {
+				compatible = "atmel,at25";
+				reg = <1>;
+				spi-max-frequency = <20000000>;
+				size = <0x800>;
+				address-width = <16>;
+				pagesize = <64>;
+			};
+
+			spisplash: spi@2 {
+				compatible = "jedec,spi-nor";
+				reg = <2>;
+				spi-max-frequency = <20000000>;
+			};
+
+		};
+
+		fpga_pwm0: pwm@180 {
+			compatible = "technologic,pwm";
+			reg = <0x180 8>;
+			clocks = <&fpga_clk_weim_bclk>;
+			clock-names = "PWM-INPUT-CLK";
+		};
+
+		fpga_pwm1: pwm@190 {
+			compatible = "technologic,pwm";
+			reg = <0x190 8>;
+			clocks = <&fpga_clk_weim_bclk>;
+			clock-names = "PWM-INPUT-CLK";
+		};
+
+		fpga_pwm2: pwm@1a0 {
+			compatible = "technologic,pwm";
+			reg = <0x1a0 8>;
+			clocks = <&fpga_clk_weim_bclk>;
+			clock-names = "PWM-INPUT-CLK";
+		};
+
+		fpga_pwm3: pwm@1b0 {
+			compatible = "technologic,pwm";
+			reg = <0x1b0 8>;
+			clocks = <&fpga_clk_weim_bclk>;
+			clock-names = "PWM-INPUT-CLK";
+		};
+	};
+};
+
+&wdog1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pinctrl_wdog>;
+	status = "okay";
+	fsl,ext-reset-output;
+};
+
+/* CPU GPIO1: 209c000.gpio */
+&gpio1 {
+	gpio-line-names =
+		"AN_CH4",        "RTC_BATT_FAIL", "I2C_1_CLK",     "I2C_1_DAT",
+		"AN_CH0",        "AN_CH1",        "",              "",
+		"AN_CH2",        "AN_CH3",        "",              "",
+		"",              "MIKRO_AN",      "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "";
+};
+
+/* CPU GPIO2, 20a0000.gpio */
+&gpio2 {
+	gpio-line-names =
+		"",              "",              "",              "",
+		"",              "",              "",              "",
+		"",              "",              "MIKRO_INT",     "MIKRO_RST",
+		"",              "",              "",              "MIKRO_SPI_CS#",
+		"",              "",              "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "";
+};
+
+/* CPU GPIO3: 20a4000.gpio */
+&gpio3 {
+	gpio-line-names =
+		"",              "",              "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "";
+};
+
+/* CPU GPIO4, 20a8000.gpio */
+&gpio4 {
+	gpio-line-names =
+		"",              "DETECT_9471",   "",              "",
+		"",              "",              "",              "",
+		"",              "",              "FPGA_IRQ2",     "",
+		"WIFI_CS#",      "",              "",              "",
+		"",              "EIM_CS0#",      "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "";
+};
+
+/* CPU GPIO5, 20ac000.gpio */
+&gpio5 {
+	gpio-line-names =
+		"POWER_FAIL_3V", "FPGA_IRQ",      "GYRO_INT",      "GPIO_DVFS",
+		"MIKRO_I2C_DAT", "MIKRO_I2C_CLK", "",              "FPGA_2",
+		"FPGA_3",        "FPGA_4",        "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "",
+		"",              "",              "",              "";
+};
+
+/* FPGA dio: 50004010.gpio */
+&fpga_gpio0 {
+	gpio-line-names =
+		"DIO_1_OUT", "DIO_2_OUT", "DIO_1_IN",  "DIO_2_IN",
+		"DIO_3_IN",  "DIO_6",     "DIG_IN_1",  "DIG_IN_2",
+		"DIG_IN_3",  "EN_CL_1",   "EN_CL_2",   "EN_CL_3",
+		"",          "",          "EN_CL_4",   "EN_HS_SW";
+};
+
+/* FPGA dio2: 50004040.gpio */
+&fpga_gpio1 {
+	gpio-line-names =
+		"EN_EMMC_3V3#",   "EN_ADC1_12V",    "EN_ADC2_12V",    "EN_ADC3_12V",
+		"EN_ADC4_12V",    "EN_USB_HOST_5V", "PHY_RESET#",     "WIFI_RESET#",
+		"IO_RED_LED#",    "IO_GREEN_LED#",  "",               "",
+		"EN_PROG_SILAB",  "DIO_3_OUT",      "",               "";
+};
+
+/* FPGA dio3: 50004050.gpio */
+&fpga_gpio2 {
+	gpio-line-names =
+		"",               "",               "C6_PAD",         "B8_PAD",
+		"C9_PAD",         "C8_PAD",         "NIM_3V3#_4V",    "DIO_16_PAD",
+		"",               "SEL_NIM_USB",    "BREAKER_TRIP",   "",
+		"",               "",               "EN_BK_LT#",      "";
+};

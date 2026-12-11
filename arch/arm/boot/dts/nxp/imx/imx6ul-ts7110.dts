@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: GPL-2.0 OR X11
+/*
+ * Copyright (C) 2026 Technologic Systems, Inc. dba embeddedTS
+ */
+/dts-v1/;
+#include "imx6ul.dtsi"
+#include "imx6ul-ts7110.dtsi"
+
+/ {
+	model = "embeddedTS i.MX6UL TS-7110";
+	compatible = "technologic,ts7110", "fsl,imx6ul";
+};
