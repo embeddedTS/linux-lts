@@ -135,9 +135,10 @@ static const struct ts_supervisor_adc_channel ts7800v2_channels[] = {
 	.scale_format = IIO_VAL_FRACTIONAL, \
 }
 
-#define TS_SUPERVISOR_GEN0_CURRENT_CHANNEL(name, offset, shunt) { \
+/* RA4M2 legacy-format readings span 0 to 23571 microamps. */
+#define TS7970_CURRENT_CHANNEL(name, offset) { \
 	.label = (name), .reg = (offset), .raw_format = IIO_VAL_INT, \
-	.scale = 2500, .scale2 = 1023 * (shunt), \
+	.scale = 23571, .scale2 = 1023 * 1000, \
 	.scale_format = IIO_VAL_FRACTIONAL, \
 }
 
@@ -189,9 +190,9 @@ static const struct ts_supervisor_adc_channel ts7970_channels[] = {
 	[1] = TS_SUPERVISOR_GEN0_CHAN("VDD_HIGH_CAP", 2),
 	[2] = TS_SUPERVISOR_GEN0_CHAN("VDD_SOC_CAP", 4),
 	[3] = TS_SUPERVISOR_GEN0_CHAN("VDD_ARM", 6),
-	[4] = TS_SUPERVISOR_GEN0_CURRENT_CHANNEL("AD_P10", 8, 110),
-	[5] = TS_SUPERVISOR_GEN0_CURRENT_CHANNEL("AD_P11", 10, 110),
-	[6] = TS_SUPERVISOR_GEN0_CURRENT_CHANNEL("AD_P12", 12, 110),
+	[4] = TS7970_CURRENT_CHANNEL("AD_P10", 8),
+	[5] = TS7970_CURRENT_CHANNEL("AD_P11", 10),
+	[6] = TS7970_CURRENT_CHANNEL("AD_P12", 12),
 	[7] = TS_SUPERVISOR_GEN0_CHAN("VIN", 14),
 	[8] = TS_SUPERVISOR_GEN0_CHAN("5V_A", 16),
 	[9] = TS_SUPERVISOR_GEN0_CHAN("3.1V", 18),
