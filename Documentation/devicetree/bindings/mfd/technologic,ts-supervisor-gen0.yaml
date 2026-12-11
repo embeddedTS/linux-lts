@@ -67,6 +67,7 @@ properties:
       compatible:
         enum:
           - technologic,ts-supervisor-gen0-silo
+          - technologic,ts7680-silo
           - technologic,ts7990-silo
       power-fail-gpios:
         maxItems: 1

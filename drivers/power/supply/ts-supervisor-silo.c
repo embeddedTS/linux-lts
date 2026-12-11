@@ -330,6 +330,28 @@ static const struct ts_supervisor_silo_info gen1_silo_info = {
 	.max_charge_mv = 4800,
 };
 
+static enum power_supply_property ts7680_props[] = {
+	POWER_SUPPLY_PROP_ONLINE,
+	POWER_SUPPLY_PROP_STATUS,
+	POWER_SUPPLY_PROP_VOLTAGE_NOW,
+	POWER_SUPPLY_PROP_CAPACITY,
+};
+
+static const struct power_supply_desc ts7680_desc = {
+	.name = "silo",
+	.type = POWER_SUPPLY_TYPE_UPS,
+	.properties = ts7680_props,
+	.num_properties = ARRAY_SIZE(ts7680_props),
+	.get_property = silo_get,
+	.no_thermal = true,
+};
+
+static const struct ts_supervisor_silo_info ts7680_silo_info = {
+	.desc = &ts7680_desc,
+	.min_charge_mv = 2500,
+	.max_charge_mv = 4800,
+};
+
 static const struct ts_supervisor_silo_info ts7990_silo_info = {
 	.desc = &gen0_desc,
 	.max_charge_mv = 12000,
@@ -395,6 +417,10 @@ static const struct of_device_id ts_supervisor_silo_of_match[] = {
 	{
 		.compatible = "technologic,ts-supervisor-gen0-silo",
 		.data = &gen0_silo_info,
+	},
+	{
+		.compatible = "technologic,ts7680-silo",
+		.data = &ts7680_silo_info,
 	},
 	{
 		.compatible = "technologic,ts7990-silo",
