@@ -138,6 +138,13 @@
 				technologic,pushsw-wake-supported;
 			};
 
+			supercaps {
+				compatible = "technologic,ts7680-silo";
+				io-channels = <&adc_scap2 0>;
+				io-channel-names = "supercap";
+				power-fail-gpios = <&gpio2 9 GPIO_ACTIVE_HIGH>;
+			};
+
 			watchdog {
 				compatible = "technologic,ts-wdt";
 				timeout-sec = <500>;
