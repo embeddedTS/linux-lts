@@ -76,6 +76,35 @@ static int gen1_read_word(struct supervisor_silo *s, unsigned int reg,
 	return ret;
 }
 
+static int silo_charge_behaviour(struct supervisor_silo *s)
+{
+	unsigned int status;
+	int ret;
+
+	if (!s->map)
+		return READ_ONCE(s->last_behaviour);
+
+	ret = regmap_read(s->map, GEN1_SILO_STATUS, &status);
+	if (ret)
+		return ret;
+	if (status & GEN1_SILO_ENABLED)
+		return POWER_SUPPLY_CHARGE_BEHAVIOUR_AUTO;
+	return POWER_SUPPLY_CHARGE_BEHAVIOUR_INHIBIT_CHARGE;
+}
+
+static int silo_voltage_mv(struct supervisor_silo *s, int *mv)
+{
+	int behaviour;
+
+	guard(mutex)(&s->settings_lock);
+	behaviour = silo_charge_behaviour(s);
+	if (behaviour == POWER_SUPPLY_CHARGE_BEHAVIOUR_INHIBIT_CHARGE)
+		return -ENODATA;
+	if (behaviour < 0 && behaviour != -ENODATA)
+		return behaviour;
+	return iio_read_channel_processed(s->voltage, mv);
+}
+
 static int silo_get(struct power_supply *psy, enum power_supply_property prop,
 		    union power_supply_propval *val)
 {
@@ -110,13 +139,13 @@ static int silo_get(struct power_supply *psy, enum power_supply_property prop,
 		}
 		return 0;
 	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
-		ret = iio_read_channel_processed(s->voltage, &voltage_mv);
+		ret = silo_voltage_mv(s, &voltage_mv);
 		if (ret)
 			return ret;
 		val->intval = voltage_mv * 1000;
 		return 0;
 	case POWER_SUPPLY_PROP_CAPACITY:
-		ret = iio_read_channel_processed(s->voltage, &voltage_mv);
+		ret = silo_voltage_mv(s, &voltage_mv);
 		if (ret)
 			return ret;
 		val->intval = silo_capacity(voltage_mv, s->min_charge_mv, s->max_charge_mv);
@@ -130,17 +159,10 @@ static int silo_get(struct power_supply *psy, enum power_supply_property prop,
 		val->intval = GEN1_SILO_MAX_CHARGE_CURRENT_UA;
 		return 0;
 	case POWER_SUPPLY_PROP_CHARGE_BEHAVIOUR:
-		if (!s->map) {
-			val->intval = READ_ONCE(s->last_behaviour);
-			if (val->intval < 0)
-				return -ENODATA;
-			return 0;
-		}
-		ret = regmap_read(s->map, GEN1_SILO_STATUS, &value);
-		if (ret)
+		ret = silo_charge_behaviour(s);
+		if (ret < 0)
 			return ret;
-		val->intval = value & GEN1_SILO_ENABLED ? POWER_SUPPLY_CHARGE_BEHAVIOUR_AUTO :
-			POWER_SUPPLY_CHARGE_BEHAVIOUR_INHIBIT_CHARGE;
+		val->intval = ret;
 		return 0;
 	default:
 		return -EINVAL;
@@ -285,8 +307,12 @@ static void silo_monitor(struct work_struct *work)
 	struct supervisor_silo *s = container_of(to_delayed_work(work),
 						 struct supervisor_silo, work);
 	union power_supply_propval capacity, status;
+	int ret;
 
-	if (silo_get(s->psy, POWER_SUPPLY_PROP_CAPACITY, &capacity) ||
+	ret = silo_get(s->psy, POWER_SUPPLY_PROP_CAPACITY, &capacity);
+	if (ret == -ENODATA)
+		return;
+	if (ret ||
 	    silo_get(s->psy, POWER_SUPPLY_PROP_STATUS, &status))
 		goto retry;
 
@@ -380,7 +406,7 @@ static int ts_supervisor_silo_probe(struct platform_device *pdev)
 	s->min_charge_mv = info->min_charge_mv;
 	s->max_charge_mv = info->max_charge_mv;
 	mutex_init(&s->settings_lock);
-	s->last_behaviour = -1;
+	s->last_behaviour = -ENODATA;
 	s->last_capacity = -1;
 	s->voltage = devm_iio_channel_get(dev, "supercap");
 	if (IS_ERR(s->voltage))
