@@ -8,6 +8,8 @@
  * modern paradigms and does not behave quite the same as the original.
  */
 
+#include <linux/delay.h>
+#include <linux/reboot.h>
 #include <linux/i2c.h>
 #include <linux/module.h>
 #include <linux/of.h>
@@ -26,8 +28,6 @@ struct ts_wdt {
 	struct watchdog_device wdd;
 	bool gen1;
 };
-
-static struct ts_wdt *ts_wdt_poweroff_data;
 
 /* The WDT expects 3 values:
  * 0 (command to feed)
@@ -102,42 +102,28 @@ static int ts_wdt_stop(struct watchdog_device *wdd)
 	return ts_wdt_write(ts_wdt, ts_wdt->gen1 ? 0 : 3);
 }
 
-static void ts_wdt_poweroff(void)
+static int ts_wdt_poweroff(struct sys_off_data *data)
 {
-	struct ts_wdt *ts_wdt = ts_wdt_poweroff_data;
-	struct i2c_client *client = ts_wdt->client;
-
-	u8 out[3];
+	struct ts_wdt *wdt = data->cb_data;
+	const u8 command[] = { 0x40, 0xaa, 0xaa };
 	int ret;
-	struct i2c_msg msg;
 
-	if (ts_wdt->gen1) {
-		ts_wdt_gen1_write(ts_wdt, 0, BIT(1));
-		while (1)
-			;
+	if (wdt->gen1) {
+		ret = ts_wdt_gen1_write(wdt, 0, BIT(1));
+	} else {
+		ts_wdt_write(wdt, 3);
+		ret = i2c_master_send(wdt->client, command, sizeof(command));
+		if (ret == sizeof(command))
+			ret = 0;
+		else if (ret >= 0)
+			ret = -EIO;
 	}
+	if (ret)
+		dev_err(data->dev, "power-off request failed: %d\n", ret);
+	else
+		mdelay(2000);
 
-	dev_dbg(&client->dev, "%s\n", __func__);
-
-	ts_wdt_write(ts_wdt, 3);
-
-	out[0] = 0x40;
-	out[1] = 0xAA;
-	out[2] = 0xAA;
-
-	msg.addr = client->addr;
-	msg.flags = 0;
-	msg.len = 3;
-	msg.buf = out;
-
-	ret = i2c_transfer(client->adapter, &msg, 1);
-	if (ret != 1) {
-		dev_err(&client->dev, "%s: write error, ret=%d\n",
-			__func__, ret);
-	}
-
-	while (1)
-		;
+	return NOTIFY_DONE;
 }
 
 static int ts_set_timeout(struct watchdog_device *wdd,
@@ -211,17 +197,13 @@ static int ts_wdt_probe(struct platform_device *pdev)
 	if (err)
 		return err;
 
-	/* This is the power-off handler on platforms that support the command. */
-	if (pm_power_off) {
-		dev_err(dev,
-			"%s: pm_power_off function already registered, overwriting",
-			__func__);
-	}
-	pm_power_off = ts_wdt_poweroff;
-	ts_wdt_poweroff_data = ts_wdt;
+	/* TS-7553-V2 firmware implements timed sleep only. */
+	if (of_machine_is_compatible("technologic,ts7553v2"))
+		return 0;
 
-	dev_info(dev, "Registered embeddedTS microcontroller watchdog\n");
-	return 0;
+	return devm_register_sys_off_handler(dev, SYS_OFF_MODE_POWER_OFF,
+					     SYS_OFF_PRIO_HIGH, ts_wdt_poweroff,
+					     ts_wdt);
 }
 
 static const struct of_device_id ts_wdt_of_match[] = {

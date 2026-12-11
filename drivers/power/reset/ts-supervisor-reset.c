@@ -192,7 +192,6 @@ static int ts_supervisor_reset_probe(struct platform_device *pdev)
 
 static const struct of_device_id ts_supervisor_reset_match[] = {
 	{ .compatible = "technologic,ts-supervisor-reset" },
-	{ .compatible = "technologic,ts-supervisor-gen0-reset" },
 	{ }
 };
 MODULE_DEVICE_TABLE(of, ts_supervisor_reset_match);

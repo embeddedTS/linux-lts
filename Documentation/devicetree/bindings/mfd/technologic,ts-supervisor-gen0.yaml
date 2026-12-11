@@ -44,7 +44,7 @@ properties:
     additionalProperties: false
     properties:
       compatible:
-        const: technologic,ts-supervisor-gen0-reset
+        const: technologic,ts-supervisor-reset
       technologic,skip-micro-handler:
         type: boolean
         description: Do not use the supervisor as a system restart handler.
@@ -66,8 +66,7 @@ properties:
     properties:
       compatible:
         enum:
-          - technologic,ts4100-silo
-          - technologic,ts7553v2-silo
+          - technologic,ts-supervisor-gen0-silo
           - technologic,ts7990-silo
       power-fail-gpios:
         maxItems: 1
@@ -76,8 +75,12 @@ properties:
       io-channel-names:
         items:
           - const: supercap
+        maxItems: 1
     required:
       - compatible
+      - io-channels
+      - io-channel-names
+      - power-fail-gpios
 
 required:
   - compatible
@@ -94,12 +97,12 @@ examples:
         supervisor@2a {
             compatible = "technologic,ts-supervisor-gen0";
             reg = <0x2a>;
-            adc {
+            adc: adc {
                 compatible = "technologic,ts7680-supervisor-adc";
                 #io-channel-cells = <1>;
             };
             reset {
-                compatible = "technologic,ts-supervisor-gen0-reset";
+                compatible = "technologic,ts-supervisor-reset";
             };
             watchdog {
                 compatible = "technologic,ts-wdt";
@@ -107,7 +110,9 @@ examples:
                 enable-early;
             };
             supercaps {
-                compatible = "technologic,ts7553v2-silo";
+                compatible = "technologic,ts-supervisor-gen0-silo";
+                io-channels = <&adc 0>;
+                io-channel-names = "supercap";
                 power-fail-gpios = <&gpio5 0 GPIO_ACTIVE_HIGH>;
             };
         };

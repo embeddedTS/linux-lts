@@ -8,6 +8,7 @@
 #include <linux/i2c.h>
 #include <linux/iio/consumer.h>
 #include <linux/kernel.h>
+#include <linux/interrupt.h>
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
@@ -19,7 +20,6 @@
 /* Gen 1 TS-7100/TS-7180 supervisor registers and status bits. */
 #define GEN1_SILO_STATUS		22
 #define GEN1_SILO_CURRENT		26
-#define GEN1_SILO_POWER_FAIL		BIT(0)
 #define GEN1_SILO_ENABLED		BIT(1)
 #define GEN1_SILO_MET_MIN		BIT(2)
 #define GEN1_SILO_CHARGING		BIT(3)
@@ -31,21 +31,34 @@
 #define GEN0_SILO_DISABLE_COMMAND		0
 
 struct ts_supervisor_silo_info {
-	int (*probe)(struct platform_device *pdev);
-	unsigned int min_charge_mv;
-	unsigned int max_charge_mv;
+	const struct power_supply_desc *desc;
+	int min_charge_mv;
+	int max_charge_mv;
 };
 
-struct gen1_silo {
+struct supervisor_silo {
 	struct regmap *map;
+	struct i2c_client *client;
+	struct gpio_desc *power_fail;
+	int last_capacity;
+	int last_status;
 	struct iio_channel *voltage;
 	struct power_supply *psy;
 	struct delayed_work work;
-	unsigned int min_charge_mv;
-	unsigned int max_charge_mv;
+	int min_charge_mv;
+	int max_charge_mv;
 };
 
-static int gen1_read_word(struct gen1_silo *s, unsigned int reg,
+static int silo_capacity(int mv, int min_mv, int max_mv)
+{
+	if (mv <= min_mv)
+		return 0;
+	if (mv >= max_mv)
+		return 100;
+	return (mv - min_mv) * 100 / (max_mv - min_mv);
+}
+
+static int gen1_read_word(struct supervisor_silo *s, unsigned int reg,
 			  unsigned int *value)
 {
 	u8 bytes[2];
@@ -57,15 +70,39 @@ static int gen1_read_word(struct gen1_silo *s, unsigned int reg,
 	return ret;
 }
 
-static int gen1_get(struct power_supply *psy, enum power_supply_property prop,
+static int silo_get(struct power_supply *psy, enum power_supply_property prop,
 		    union power_supply_propval *val)
 {
-	struct gen1_silo *s = power_supply_get_drvdata(psy);
+	struct supervisor_silo *s = power_supply_get_drvdata(psy);
 	unsigned int value;
 	int voltage_mv;
 	int ret;
 
 	switch (prop) {
+	case POWER_SUPPLY_PROP_ONLINE:
+		ret = gpiod_get_value_cansleep(s->power_fail);
+		if (ret < 0)
+			return ret;
+		val->intval = !ret;
+		return 0;
+	case POWER_SUPPLY_PROP_STATUS:
+		ret = gpiod_get_value_cansleep(s->power_fail);
+		if (ret < 0)
+			return ret;
+		if (ret) {
+			val->intval = POWER_SUPPLY_STATUS_DISCHARGING;
+		} else if (!s->map) {
+			val->intval = POWER_SUPPLY_STATUS_UNKNOWN;
+		} else {
+			ret = regmap_read(s->map, GEN1_SILO_STATUS, &value);
+			if (ret)
+				return ret;
+			if ((value & GEN1_SILO_ENABLED) && (value & GEN1_SILO_CHARGING))
+				val->intval = POWER_SUPPLY_STATUS_CHARGING;
+			else
+				val->intval = POWER_SUPPLY_STATUS_NOT_CHARGING;
+		}
+		return 0;
 	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
 		ret = iio_read_channel_processed(s->voltage, &voltage_mv);
 		if (ret)
@@ -76,9 +113,7 @@ static int gen1_get(struct power_supply *psy, enum power_supply_property prop,
 		ret = iio_read_channel_processed(s->voltage, &voltage_mv);
 		if (ret)
 			return ret;
-		val->intval = clamp_val((voltage_mv - s->min_charge_mv) * 100 /
-					(s->max_charge_mv - s->min_charge_mv),
-					0, 100);
+		val->intval = silo_capacity(voltage_mv, s->min_charge_mv, s->max_charge_mv);
 		return 0;
 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT:
 		ret = gen1_read_word(s, GEN1_SILO_CURRENT, &value);
@@ -88,30 +123,14 @@ static int gen1_get(struct power_supply *psy, enum power_supply_property prop,
 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX:
 		val->intval = GEN1_SILO_MAX_CHARGE_CURRENT_UA;
 		return 0;
-	default:
-		break;
-	}
-
-	ret = regmap_read(s->map, GEN1_SILO_STATUS, &value);
-	if (ret)
-		return ret;
-	switch (prop) {
-	case POWER_SUPPLY_PROP_ONLINE:
-		val->intval = !(value & GEN1_SILO_POWER_FAIL);
-		return 0;
 	case POWER_SUPPLY_PROP_CHARGE_BEHAVIOUR:
+		if (!s->map)
+			return -ENODATA;
+		ret = regmap_read(s->map, GEN1_SILO_STATUS, &value);
+		if (ret)
+			return ret;
 		val->intval = value & GEN1_SILO_ENABLED ? POWER_SUPPLY_CHARGE_BEHAVIOUR_AUTO :
 			POWER_SUPPLY_CHARGE_BEHAVIOUR_INHIBIT_CHARGE;
-		return 0;
-	case POWER_SUPPLY_PROP_STATUS:
-		if (value & GEN1_SILO_POWER_FAIL)
-			val->intval = POWER_SUPPLY_STATUS_DISCHARGING;
-		else if (!(value & GEN1_SILO_ENABLED))
-			val->intval = POWER_SUPPLY_STATUS_NOT_CHARGING;
-		else if (value & GEN1_SILO_CHARGING)
-			val->intval = POWER_SUPPLY_STATUS_CHARGING;
-		else
-			val->intval = POWER_SUPPLY_STATUS_NOT_CHARGING;
 		return 0;
 	default:
 		return -EINVAL;
@@ -121,7 +140,7 @@ static int gen1_get(struct power_supply *psy, enum power_supply_property prop,
 static int gen1_set(struct power_supply *psy, enum power_supply_property prop,
 		    const union power_supply_propval *val)
 {
-	struct gen1_silo *s = power_supply_get_drvdata(psy);
+	struct supervisor_silo *s = power_supply_get_drvdata(psy);
 	unsigned int value;
 	u8 bytes[2];
 	int ret;
@@ -147,8 +166,10 @@ static int gen1_set(struct power_supply *psy, enum power_supply_property prop,
 	default:
 		return -EINVAL;
 	}
-	if (!ret)
+	if (!ret) {
 		power_supply_changed(psy);
+		mod_delayed_work(system_wq, &s->work, 0);
+	}
 	return ret;
 }
 
@@ -173,108 +194,17 @@ static const struct power_supply_desc gen1_desc = {
 	.type = POWER_SUPPLY_TYPE_UPS,
 	.properties = gen1_props,
 	.num_properties = ARRAY_SIZE(gen1_props),
-	.get_property = gen1_get,
+	.get_property = silo_get,
 	.set_property = gen1_set,
 	.property_is_writeable = gen1_writable,
 	.charge_behaviours = BIT(POWER_SUPPLY_CHARGE_BEHAVIOUR_AUTO) |
 		BIT(POWER_SUPPLY_CHARGE_BEHAVIOUR_INHIBIT_CHARGE),
 };
 
-static void gen1_poll(struct work_struct *work)
-{
-	struct gen1_silo *s = container_of(to_delayed_work(work),
-					    struct gen1_silo, work);
-
-	power_supply_changed(s->psy);
-	schedule_delayed_work(&s->work, HZ);
-}
-
-static void gen1_stop(void *arg)
-{
-	struct gen1_silo *s = arg;
-
-	cancel_delayed_work_sync(&s->work);
-}
-
-static int gen1_probe(struct platform_device *pdev)
-{
-	struct power_supply_config cfg = {};
-	struct device *dev = &pdev->dev;
-	const struct ts_supervisor_silo_info *info =
-		device_get_match_data(dev);
-	struct gen1_silo *s;
-	int ret;
-
-	s = devm_kzalloc(dev, sizeof(*s), GFP_KERNEL);
-	if (!s)
-		return -ENOMEM;
-	s->map = dev_get_regmap(dev->parent, NULL);
-	if (!s->map)
-		return -ENODEV;
-	s->min_charge_mv = info->min_charge_mv;
-	s->max_charge_mv = info->max_charge_mv;
-	s->voltage = devm_iio_channel_get(dev, "supercap");
-	if (IS_ERR(s->voltage))
-		return dev_err_probe(dev, PTR_ERR(s->voltage),
-				     "supercap IIO channel\n");
-	cfg.drv_data = s;
-	s->psy = devm_power_supply_register(dev, &gen1_desc, &cfg);
-	if (IS_ERR(s->psy))
-		return PTR_ERR(s->psy);
-	INIT_DELAYED_WORK(&s->work, gen1_poll);
-	ret = devm_add_action_or_reset(dev, gen1_stop, s);
-	if (ret)
-		return ret;
-	schedule_delayed_work(&s->work, HZ);
-	return 0;
-}
-
-/* Gen 0 controllers use IIO for voltage samples and a byte I2C command. */
-struct gen0_silo {
-	struct i2c_client *client;
-	struct gpio_desc *power_fail;
-	struct iio_channel *voltage;
-	struct power_supply *psy;
-	struct delayed_work work;
-	unsigned int min_charge_mv;
-	unsigned int max_charge_mv;
-};
-
-static int gen0_get(struct power_supply *psy, enum power_supply_property prop,
-		     union power_supply_propval *val)
-{
-	struct gen0_silo *s = power_supply_get_drvdata(psy);
-	int voltage_mv;
-	int ret;
-
-	if (prop == POWER_SUPPLY_PROP_ONLINE || prop == POWER_SUPPLY_PROP_STATUS) {
-		ret = gpiod_get_value_cansleep(s->power_fail);
-		if (ret < 0)
-			return ret;
-		val->intval = prop == POWER_SUPPLY_PROP_ONLINE ? !ret :
-			(ret ? POWER_SUPPLY_STATUS_DISCHARGING : POWER_SUPPLY_STATUS_UNKNOWN);
-		return 0;
-	}
-	if (prop == POWER_SUPPLY_PROP_CHARGE_BEHAVIOUR)
-		return -ENODATA;
-	ret = iio_read_channel_processed(s->voltage, &voltage_mv);
-	if (ret)
-		return ret;
-	if (prop == POWER_SUPPLY_PROP_VOLTAGE_NOW)
-		val->intval = voltage_mv * 1000;
-	else if (prop == POWER_SUPPLY_PROP_CAPACITY)
-		val->intval = clamp_val((voltage_mv - s->min_charge_mv) * 100 /
-					(s->max_charge_mv - s->min_charge_mv),
-					0, 100);
-	else
-		return -EINVAL;
-	return 0;
-}
-
 static int gen0_set(struct power_supply *psy, enum power_supply_property prop,
 		     const union power_supply_propval *val)
 {
-	struct gen0_silo *s = power_supply_get_drvdata(psy);
+	struct supervisor_silo *s = power_supply_get_drvdata(psy);
 	u8 command;
 	int ret;
 
@@ -293,6 +223,7 @@ static int gen0_set(struct power_supply *psy, enum power_supply_property prop,
 	if (ret != 1)
 		return -EIO;
 	power_supply_changed(psy);
+	mod_delayed_work(system_wq, &s->work, 0);
 	return 0;
 }
 
@@ -314,7 +245,7 @@ static const struct power_supply_desc gen0_desc = {
 	.type = POWER_SUPPLY_TYPE_UPS,
 	.properties = gen0_props,
 	.num_properties = ARRAY_SIZE(gen0_props),
-	.get_property = gen0_get,
+	.get_property = silo_get,
 	.set_property = gen0_set,
 	.property_is_writeable = gen0_writable,
 	.charge_behaviours = BIT(POWER_SUPPLY_CHARGE_BEHAVIOUR_AUTO) |
@@ -322,82 +253,109 @@ static const struct power_supply_desc gen0_desc = {
 	.no_thermal = true,
 };
 
-static void gen0_poll(struct work_struct *work)
+static void silo_monitor(struct work_struct *work)
 {
-	struct gen0_silo *s = container_of(to_delayed_work(work),
-					     struct gen0_silo, work);
+	struct supervisor_silo *s = container_of(to_delayed_work(work),
+						 struct supervisor_silo, work);
+	union power_supply_propval capacity, status;
+
+	if (silo_get(s->psy, POWER_SUPPLY_PROP_CAPACITY, &capacity) ||
+	    silo_get(s->psy, POWER_SUPPLY_PROP_STATUS, &status))
+		goto retry;
+
+	if (s->last_capacity != capacity.intval || s->last_status != status.intval) {
+		s->last_capacity = capacity.intval;
+		s->last_status = status.intval;
+		power_supply_changed(s->psy);
+	}
+	if (status.intval != POWER_SUPPLY_STATUS_DISCHARGING &&
+	    status.intval != POWER_SUPPLY_STATUS_CHARGING && capacity.intval == 100)
+		return;
+retry:
+	schedule_delayed_work(&s->work, HZ);
+}
+
+static void silo_cancel(void *arg)
+{
+	struct supervisor_silo *s = arg;
+
+	disable_delayed_work_sync(&s->work);
+}
+
+static irqreturn_t silo_power_edge(int irq, void *arg)
+{
+	struct supervisor_silo *s = arg;
 
 	power_supply_changed(s->psy);
-	schedule_delayed_work(&s->work, HZ);
-}
-
-static void gen0_stop(void *arg)
-{
-	struct gen0_silo *s = arg;
-
-	cancel_delayed_work_sync(&s->work);
-}
-
-static int gen0_probe(struct platform_device *pdev)
-{
-	struct device *dev = &pdev->dev;
-	struct power_supply_config cfg = {};
-	const struct ts_supervisor_silo_info *info =
-		device_get_match_data(dev);
-	struct gen0_silo *s;
-	int ret;
-
-	s = devm_kzalloc(dev, sizeof(*s), GFP_KERNEL);
-	if (!s)
-		return -ENOMEM;
-	s->client = to_i2c_client(dev->parent);
-	s->min_charge_mv = info->min_charge_mv;
-	s->max_charge_mv = info->max_charge_mv;
-	s->voltage = devm_iio_channel_get(dev, "supercap");
-	if (IS_ERR(s->voltage))
-		return dev_err_probe(dev, PTR_ERR(s->voltage),
-				     "supercap IIO channel\n");
-	s->power_fail = devm_gpiod_get(dev, "power-fail", GPIOD_IN);
-	if (IS_ERR(s->power_fail))
-		return dev_err_probe(dev, PTR_ERR(s->power_fail), "power-fail GPIO\n");
-	cfg.drv_data = s;
-	s->psy = devm_power_supply_register(dev, &gen0_desc, &cfg);
-	if (IS_ERR(s->psy))
-		return PTR_ERR(s->psy);
-	INIT_DELAYED_WORK(&s->work, gen0_poll);
-	ret = devm_add_action_or_reset(dev, gen0_stop, s);
-	if (ret)
-		return ret;
-	schedule_delayed_work(&s->work, HZ);
-	return 0;
+	mod_delayed_work(system_wq, &s->work, 0);
+	return IRQ_HANDLED;
 }
 
 static const struct ts_supervisor_silo_info gen0_silo_info = {
-	.probe = gen0_probe,
+	.desc = &gen0_desc,
 	.min_charge_mv = 3600,
 	.max_charge_mv = 4800,
 };
 
 static const struct ts_supervisor_silo_info gen1_silo_info = {
-	.probe = gen1_probe,
+	.desc = &gen1_desc,
 	.min_charge_mv = 3680,
 	.max_charge_mv = 4800,
 };
 
 static const struct ts_supervisor_silo_info ts7990_silo_info = {
-	.probe = gen0_probe,
+	.desc = &gen0_desc,
 	.max_charge_mv = 12000,
 };
 
 static int ts_supervisor_silo_probe(struct platform_device *pdev)
 {
-	const struct ts_supervisor_silo_info *info =
-		device_get_match_data(&pdev->dev);
+	struct device *dev = &pdev->dev;
+	const struct ts_supervisor_silo_info *info = device_get_match_data(dev);
+	struct power_supply_config cfg = {};
+	struct supervisor_silo *s;
+	int irq, ret;
 
 	if (!info)
 		return -ENODEV;
+	s = devm_kzalloc(dev, sizeof(*s), GFP_KERNEL);
+	if (!s)
+		return -ENOMEM;
+	if (info->desc == &gen1_desc) {
+		s->map = dev_get_regmap(dev->parent, NULL);
+		if (!s->map)
+			return -ENODEV;
+	} else {
+		s->client = to_i2c_client(dev->parent);
+	}
+	s->min_charge_mv = info->min_charge_mv;
+	s->max_charge_mv = info->max_charge_mv;
+	s->last_capacity = -1;
+	s->voltage = devm_iio_channel_get(dev, "supercap");
+	if (IS_ERR(s->voltage))
+		return dev_err_probe(dev, PTR_ERR(s->voltage), "supercap IIO channel\n");
+	s->power_fail = devm_gpiod_get(dev, "power-fail", GPIOD_IN);
+	if (IS_ERR(s->power_fail))
+		return dev_err_probe(dev, PTR_ERR(s->power_fail), "power-fail GPIO\n");
+	irq = gpiod_to_irq(s->power_fail);
+	if (irq < 0)
+		return dev_err_probe(dev, irq, "power-fail IRQ\n");
 
-	return info->probe(pdev);
+	INIT_DELAYED_WORK(&s->work, silo_monitor);
+	cfg.drv_data = s;
+	s->psy = devm_power_supply_register(dev, info->desc, &cfg);
+	if (IS_ERR(s->psy))
+		return PTR_ERR(s->psy);
+	ret = devm_add_action_or_reset(dev, silo_cancel, s);
+	if (ret)
+		return ret;
+	ret = devm_request_threaded_irq(dev, irq, NULL, silo_power_edge,
+					IRQF_ONESHOT | IRQF_TRIGGER_RISING | IRQF_TRIGGER_FALLING,
+					dev_name(dev), s);
+	if (ret)
+		return dev_err_probe(dev, ret, "power-fail IRQ\n");
+	schedule_delayed_work(&s->work, 0);
+	return 0;
 }
 
 static const struct of_device_id ts_supervisor_silo_of_match[] = {
@@ -406,11 +364,7 @@ static const struct of_device_id ts_supervisor_silo_of_match[] = {
 		.data = &gen1_silo_info,
 	},
 	{
-		.compatible = "technologic,ts4100-silo",
-		.data = &gen0_silo_info,
-	},
-	{
-		.compatible = "technologic,ts7553v2-silo",
+		.compatible = "technologic,ts-supervisor-gen0-silo",
 		.data = &gen0_silo_info,
 	},
 	{

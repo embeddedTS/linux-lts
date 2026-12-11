@@ -453,7 +453,8 @@ static int ts_supervisor_adc_probe(struct platform_device *pdev)
 		return -EINVAL;
 	if (adc->chip->gen0)
 		adc->client = to_i2c_client(dev->parent);
-	else {		adc->regmap = dev_get_regmap(dev->parent, NULL);
+	else {
+		adc->regmap = dev_get_regmap(dev->parent, NULL);
 		if (!adc->regmap)
 			return -ENODEV;
 	}

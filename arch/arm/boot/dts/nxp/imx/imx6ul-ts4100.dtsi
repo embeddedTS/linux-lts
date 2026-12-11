@@ -272,7 +272,7 @@
 		};
 
 		reset {
-			compatible = "technologic,ts-supervisor-gen0-reset";
+			compatible = "technologic,ts-supervisor-reset";
 		};
 
 		watchdog {
@@ -284,7 +284,7 @@
 		};
 
 		supercaps {
-			compatible = "technologic,ts4100-silo";
+			compatible = "technologic,ts-supervisor-gen0-silo";
 			io-channels = <&adc_supercap2 0>;
 			io-channel-names = "supercap";
 			power-fail-gpios = <&gpio5 0 GPIO_ACTIVE_HIGH>;

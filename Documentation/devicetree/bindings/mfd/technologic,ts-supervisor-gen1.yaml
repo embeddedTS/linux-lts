@@ -58,13 +58,19 @@ properties:
     properties:
       compatible:
         const: technologic,ts7100-silo
+      power-fail-gpios:
+        maxItems: 1
       io-channels:
         maxItems: 1
       io-channel-names:
         items:
           - const: supercap
+        maxItems: 1
     required:
       - compatible
+      - power-fail-gpios
+      - io-channels
+      - io-channel-names
 
 required:
   - compatible
@@ -75,18 +81,22 @@ additionalProperties: false
 
 examples:
   - |
+    #include <dt-bindings/gpio/gpio.h>
     i2c {
         #address-cells = <1>;
         #size-cells = <0>;
         supervisor@54 {
             compatible = "technologic,ts-supervisor-gen1";
             reg = <0x54>;
-            adc {
+            adc: adc {
                 compatible = "technologic,ts7100-supervisor-adc";
                 #io-channel-cells = <1>;
             };
             supercaps {
                 compatible = "technologic,ts7100-silo";
+                power-fail-gpios = <&gpio5 0 GPIO_ACTIVE_HIGH>;
+                io-channels = <&adc 8>;
+                io-channel-names = "supercap";
             };
             watchdog {
                 compatible = "technologic,ts-wdt";

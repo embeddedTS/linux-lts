@@ -358,6 +358,7 @@
 
 		supercaps {
 			compatible = "technologic,ts7100-silo";
+			power-fail-gpios = <&gpio5 0 GPIO_ACTIVE_HIGH>;
 			io-channels = <&ts_supervisor_adc 8>;
 			io-channel-names = "supercap";
 		};

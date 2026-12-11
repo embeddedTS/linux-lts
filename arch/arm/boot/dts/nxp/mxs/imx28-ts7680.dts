@@ -134,7 +134,7 @@
 			};
 
 			reset {
-				compatible = "technologic,ts-supervisor-gen0-reset";
+				compatible = "technologic,ts-supervisor-reset";
 				technologic,pushsw-wake-supported;
 			};
 

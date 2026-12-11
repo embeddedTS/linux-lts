@@ -2054,7 +2054,6 @@ config MFD_TC3589X
 config MFD_TS_SUPERVISOR
 	tristate "embeddedTS supervisory microcontroller"
 	depends on I2C
-	select MFD_CORE
 	select REGMAP_I2C
 	help
 	  Support the I2C supervisory controllers on TS-4100, TS-7100,
