@@ -827,6 +827,8 @@ patternProperties:
     description: Liebherr-Werk Nenzing GmbH
   "^lxa,.*":
     description: Linux Automation GmbH
+  "^lxd,.*":
+    description: LXD Research & Display
   "^m5stack,.*":
     description: M5Stack
   "^macnica,.*":
