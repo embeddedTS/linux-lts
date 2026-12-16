@@ -512,7 +512,6 @@
 	pinctrl-0 = <&mmc1_4bit_pins>;
 	vmmc-supply = <&reg_sd_vmmc>;
 	bus-width = <4>;
-	broken-cd;
 	disable-wp;
 	non-removable;
 	status = "okay";
