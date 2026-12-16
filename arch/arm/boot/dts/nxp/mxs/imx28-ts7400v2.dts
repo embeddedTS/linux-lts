@@ -376,7 +376,7 @@
 	pinctrl-names = "default";
 	pinctrl-0 = <&mmc0_4bit_pins
 		     &mmc0_sck_cfg>;
-	broken-cd = <1>;
+	broken-cd;
 	bus-width = <4>;
 	vmmc-supply = <&reg_sd_vmmc>;
 	status = "okay";
@@ -387,7 +387,7 @@
 	pinctrl-names = "default";
 	pinctrl-0 = <&mmc1_4bit_pins
 		     &mmc1_sck_cfg>;
-	broken-cd = <1>;
+	broken-cd;
 	bus-width = <4>;
 	vmmc-supply = <&reg_sd_vmmc>;
 	status = "okay";
