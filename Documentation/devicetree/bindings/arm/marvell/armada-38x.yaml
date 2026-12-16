@@ -39,6 +39,12 @@ properties:
           - const: marvell,armada385
           - const: marvell,armada380
 
+      - description: embeddedTS TS-7800-V2
+        items:
+          - const: technologic,armada385-ts7800-v2
+          - const: marvell,armada385
+          - const: marvell,armada380
+
       - description:
           Kobol Armada 388 based Helios-4 NAS.
         items:
