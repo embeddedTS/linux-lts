@@ -722,7 +722,7 @@ config STMP3XXX_RTC_WATCHDOG
 
 config TS_WDT_MICRO
 	tristate "embeddedTS Microcontroller Watchdog"
-	depends on ARM
+	depends on ARM && MFD_TS_SUPERVISOR
 	select WATCHDOG_CORE
 	help
 	  embeddedTS supervisory microcontroller watchdog implemented

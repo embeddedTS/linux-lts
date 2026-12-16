@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/watchdog/technologic,ts-wdt.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: embeddedTS supervisory microcontroller watchdog
+
+maintainers:
+  - Mark Featherston <mark@embeddedts.com>
+
+description: |
+  The watchdog is a child of an embeddedTS supervisory microcontroller and
+  communicates over the parent's I2C connection.
+
+properties:
+  compatible:
+    const: technologic,ts-wdt
+
+  enable-early:
+    type: boolean
+    description: Assume the watchdog was started by the bootloader.
+
+  timeout-sec:
+    minimum: 1
+    maximum: 6553
+
+  status: true
+
+required:
+  - compatible
+
+additionalProperties: false
+
+examples:
+  - |
+    watchdog {
+        compatible = "technologic,ts-wdt";
+        timeout-sec = <500>;
+        enable-early;
+    };
+...
