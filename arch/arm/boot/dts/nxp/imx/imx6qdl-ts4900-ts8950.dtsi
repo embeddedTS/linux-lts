@@ -36,12 +36,12 @@
 	};
 
 	lcd_lvds0: disp0 {
-		compatible = "panel-lvds";
+		compatible = "hantronix,hda1040st", "panel-lvds";
 		backlight = <&backlight_lvds>;
 		power-supply = <&reg_lcd_3v3>;
-		width-mm = <21>;
-		height-mm = <16>;
-		data-mapping = "vesa-24";
+		width-mm = <211>;
+		height-mm = <158>;
+		data-mapping = "jeida-18";
 
 		panel-timing {
 			clock-frequency = <40000000>;
