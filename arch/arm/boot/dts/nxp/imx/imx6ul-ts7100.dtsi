@@ -73,6 +73,9 @@
 	panel {
 		label = "st7789v";
 		compatible = "panel-dpi";
+		width-mm = <43>;
+		height-mm = <58>;
+
 		panel-timing {
 			clock-frequency = <7000000>;
 			hactive = <240>;
