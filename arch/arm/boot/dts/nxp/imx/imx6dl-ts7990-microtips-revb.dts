@@ -74,16 +74,14 @@
 
 &iomuxc {
 	pinctrl-names = "default";
-	imx6-ts7990 {
-		pinctrl_ecspi5gpio: ecspi5gpio {
-			fsl,pins = <
-				MX6QDL_PAD_SD1_CMD__GPIO1_IO18		0x100b1 /* mosi */
-				MX6QDL_PAD_SD1_CLK__GPIO1_IO20		0x100b1 /* sclk */
-				MX6QDL_PAD_SD1_DAT0__GPIO1_IO16		0x100b1 /* miso */
-				MX6QDL_PAD_SD1_DAT1__GPIO1_IO17		0x1b088 /* SPI_1_CS# */
-				MX6QDL_PAD_ENET_RXD1__GPIO1_IO26	0x1b088 /* WIFI_IRQ# */
-			>;
-		};
+	pinctrl_ecspi5gpio: ecspi5gpiogrp {
+		fsl,pins = <
+			MX6QDL_PAD_SD1_CMD__GPIO1_IO18		0x100b1 /* mosi */
+			MX6QDL_PAD_SD1_CLK__GPIO1_IO20		0x100b1 /* sclk */
+			MX6QDL_PAD_SD1_DAT0__GPIO1_IO16		0x100b1 /* miso */
+			MX6QDL_PAD_SD1_DAT1__GPIO1_IO17		0x1b088 /* SPI_1_CS# */
+			MX6QDL_PAD_ENET_RXD1__GPIO1_IO26	0x1b088 /* WIFI_IRQ# */
+		>;
 	};
 };
 
