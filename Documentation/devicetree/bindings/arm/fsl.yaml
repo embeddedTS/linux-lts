@@ -99,6 +99,9 @@ properties:
               - msr,m28cu3                # M28 SoM with custom base board
               - schulercontrol,imx28-sps1
               - technologic,imx28-ts4600
+              - technologic,imx28-ts7400v2
+              - technologic,imx28-ts7670
+              - technologic,imx28-ts7680
           - const: fsl,imx28
 
       - description: i.MX28 Aries M28 SoM Board
@@ -305,6 +308,44 @@ properties:
               - zii,imx6q-zii-rdu2        # ZII RDU2 Board
           - const: fsl,imx6q
 
+      - description: embeddedTS i.MX6Q TS-4900 carrier boards
+        items:
+          - enum:
+              - technologic,imx6q-ts4900-ts-tpc-8390
+              - technologic,imx6q-ts4900-ts-tpc-8950
+          - const: technologic,imx6q-ts4900
+          - const: fsl,imx6q
+
+      - description: embeddedTS i.MX6Q TS-7990 panel variants
+        items:
+          - enum:
+              - technologic,imx6q-ts7990-lxd
+              - technologic,imx6q-ts7990-microtips
+              - technologic,imx6q-ts7990-okaya
+          - const: technologic,imx6q-ts7990
+          - const: fsl,imx6q
+
+      - description: embeddedTS i.MX6Q TS-7990 revision B with LXD panel
+        items:
+          - const: technologic,imx6q-ts7990-lxd-revb
+          - const: technologic,imx6q-ts7990-lxd
+          - const: technologic,imx6q-ts7990
+          - const: fsl,imx6q
+
+      - description: embeddedTS i.MX6Q TS-7990 revision B with Microtips panel
+        items:
+          - const: technologic,imx6q-ts7990-microtips-revb
+          - const: technologic,imx6q-ts7990-microtips
+          - const: technologic,imx6q-ts7990
+          - const: fsl,imx6q
+
+      - description: embeddedTS i.MX6Q TS-7990 revision B with Okaya panel
+        items:
+          - const: technologic,imx6q-ts7990-okaya-revb
+          - const: technologic,imx6q-ts7990-okaya
+          - const: technologic,imx6q-ts7990
+          - const: fsl,imx6q
+
       - description: i.MX6Q Advantech DMS-BA16 Boards
         items:
           - enum:
@@ -484,6 +525,44 @@ properties:
               - ysoft,imx6dl-yapp4-ursa   # i.MX6 Solo Y Soft IOTA Ursa board
           - const: fsl,imx6dl
 
+      - description: embeddedTS i.MX6DL TS-4900 carrier boards
+        items:
+          - enum:
+              - technologic,imx6dl-ts4900-ts-tpc-8390
+              - technologic,imx6dl-ts4900-ts-tpc-8950
+          - const: technologic,imx6dl-ts4900
+          - const: fsl,imx6dl
+
+      - description: embeddedTS i.MX6DL TS-7990 panel variants
+        items:
+          - enum:
+              - technologic,imx6dl-ts7990-lxd
+              - technologic,imx6dl-ts7990-microtips
+              - technologic,imx6dl-ts7990-okaya
+          - const: technologic,imx6dl-ts7990
+          - const: fsl,imx6dl
+
+      - description: embeddedTS i.MX6DL TS-7990 revision B with LXD panel
+        items:
+          - const: technologic,imx6dl-ts7990-lxd-revb
+          - const: technologic,imx6dl-ts7990-lxd
+          - const: technologic,imx6dl-ts7990
+          - const: fsl,imx6dl
+
+      - description: embeddedTS i.MX6DL TS-7990 revision B with Microtips panel
+        items:
+          - const: technologic,imx6dl-ts7990-microtips-revb
+          - const: technologic,imx6dl-ts7990-microtips
+          - const: technologic,imx6dl-ts7990
+          - const: fsl,imx6dl
+
+      - description: embeddedTS i.MX6DL TS-7990 revision B with Okaya panel
+        items:
+          - const: technologic,imx6dl-ts7990-okaya-revb
+          - const: technologic,imx6dl-ts7990-okaya
+          - const: technologic,imx6dl-ts7990
+          - const: fsl,imx6dl
+
       - description: i.MX6DL based Armadeus AFP6 Board
         items:
           - const: armadeus,imx6dl-apf6dev
@@ -623,6 +702,34 @@ properties:
               - technexion,imx6ul-pico-dwarf   # TechNexion i.MX6UL Pico-Dwarf
               - technexion,imx6ul-pico-hobbit  # TechNexion i.MX6UL Pico-Hobbit
               - technexion,imx6ul-pico-pi      # TechNexion i.MX6UL Pico-Pi
+              - technologic,imx6ul-ts4100
+              - technologic,imx6ul-ts7180
+              - technologic,imx6ul-ts7250v3
+              - technologic,imx6ul-ts7553v2
+              - technologic,imx6ul-tscustom0
+          - const: fsl,imx6ul
+
+      - description: embeddedTS TS-4100 carrier boards
+        items:
+          - enum:
+              - technologic,imx6ul-ts4100-ts8100
+              - technologic,imx6ul-ts4100-ts8551
+              - technologic,imx6ul-ts4100-ts8820
+          - const: technologic,imx6ul-ts4100
+          - const: fsl,imx6ul
+
+      - description: embeddedTS TS-7100 variants
+        items:
+          - enum:
+              - technologic,imx6ul-ts7100-3
+              - technologic,imx6ul-ts7100z
+          - const: technologic,imx6ul-ts7100
+          - const: fsl,imx6ul
+
+      - description: embeddedTS TS-7250-V3 revision A
+        items:
+          - const: technologic,imx6ul-ts7250v3-reva
+          - const: technologic,imx6ul-ts7250v3
           - const: fsl,imx6ul
 
       - description: i.MX6UL Armadeus Systems OPOS6UL SoM Board
