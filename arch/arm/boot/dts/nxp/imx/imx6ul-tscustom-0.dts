@@ -30,12 +30,12 @@
 		reg = <0x80000000 0x20000000>;
 	};
  
-	i2c1gpio: i2c1gpio {
+	i2c1gpio: i2c-gpio1 {
 		compatible = "i2c-gpio";
 		pinctrl-names = "default";
 		pinctrl-0 = <&pinctrl_i2c1_gpio>;
-		gpios = <&gpio1 3 GPIO_ACTIVE_HIGH>, /* sda */
-			<&gpio1 2 GPIO_ACTIVE_HIGH>; /* scl */
+		sda-gpios = <&gpio1 3 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		scl-gpios = <&gpio1 2 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
 		#address-cells = <1>;
 		#size-cells = <0>;
 		status = "okay";
@@ -57,12 +57,12 @@
 		};
 	};
 
-	i2c2gpio: i2c2gpio {
+	i2c2gpio: i2c-gpio2 {
 		compatible = "i2c-gpio";
 		pinctrl-names = "default";
 		pinctrl-0 = <&pinctrl_i2c2gpio>;
-		gpios = <&gpio1 1 GPIO_ACTIVE_HIGH>, /* sda */
-		<&gpio1 0 GPIO_ACTIVE_HIGH>; /* scl */
+		sda-gpios = <&gpio1 1 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		scl-gpios = <&gpio1 0 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
 		i2c-gpio,delay-us = <2>; /* 100khz*/
 		#address-cells = <1>;
 		#size-cells = <0>;
