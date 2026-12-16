@@ -708,7 +708,7 @@
 	sd-uhs-sdr50;
 	sd-uhs-sdr104;
 	sd-uhs-ddr50;
-	broken-cd = <1>;
+	broken-cd;
 	bus-width = <4>;
 	vmmc-supply = <&reg_sd1_vmmc>;
 	status = "okay";
@@ -719,7 +719,7 @@
 	pinctrl-0 = <&pinctrl_usdhc2>;
 	no-1-8-v;
 	disable-wp;
-	broken-cd = <1>;
+	broken-cd;
 	enable-sdio-wakeup;
 	bus-width = <4>;
 	status = "okay";
