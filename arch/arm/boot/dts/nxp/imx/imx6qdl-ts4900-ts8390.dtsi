@@ -73,7 +73,7 @@
 		#size-cells = <0>;
 
 		muxed_adc: adc@68 {
-			compatible = "mcp3428", "mcp3422";
+			compatible = "microchip,mcp3428";
 			#io-channel-cells = <1>;
 			reg = <0x68>;
 		};
