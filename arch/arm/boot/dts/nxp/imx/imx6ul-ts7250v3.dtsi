@@ -85,7 +85,7 @@
 		label = "3.3V";
 		output-ohms = <100000>; /* R2 (100k) */
 		full-ohms = <110700>; /* R1 (10.7k) + R2 (100k) */
-		#io-channel-cells = <0>;
+		#io-channel-cells = <1>;
 	};
 
 	an_5v: an_5v {
@@ -94,7 +94,7 @@
 		label = "5V_A";
 		output-ohms = <42200>; /* R2 (42.2k) */
 		full-ohms = <84400>; /* R1 (42.2k) + R2 (42.2k) */
-		#io-channel-cells = <0>;
+		#io-channel-cells = <1>;
 	};
 
 	an_8v_48v: an_8v_48v {
@@ -103,7 +103,7 @@
 		label = "8V_48V";
 		output-ohms = <10700>; /* R2 (10.7k) */
 		full-ohms = <247700>; /* R1 (237K) + R2 (10.7k) */
-		#io-channel-cells = <0>;
+		#io-channel-cells = <1>;
 	};
 
 	/*
@@ -113,8 +113,8 @@
 	 */
 	 wizard-adcs {
 		compatible = "iio-hwmon";
-		io-channels = <&an_3p3v>, <&wizard_adc 1>, <&wizard_adc 2>,
-			<&wizard_adc 3>, <&an_5v>, <&an_8v_48v>;
+		io-channels = <&an_3p3v 0>, <&wizard_adc 1>, <&wizard_adc 2>,
+			<&wizard_adc 3>, <&an_5v 0>, <&an_8v_48v 0>;
 		io-channel-names = "3.3V", "VDD_ARM_CAP", "VDD_SOC_CAP", "5V_A", "8V_48V";
 		status = "disabled";
 	};
