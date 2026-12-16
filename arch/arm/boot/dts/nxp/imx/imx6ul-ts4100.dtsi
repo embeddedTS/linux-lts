@@ -700,7 +700,7 @@
 	pinctrl-2 = <&pinctrl_usdhc1_200mhz>;
 	max-frequency = <208000000>;
 	keep-power-in-suspend;
-	enable-sdio-wakeup;
+	wakeup-source;
 	disable-wp;
 	cap-sd-highspeed;
 	sd-uhs-sdr12;
@@ -720,7 +720,7 @@
 	no-1-8-v;
 	disable-wp;
 	broken-cd = <1>;
-	enable-sdio-wakeup;
+	wakeup-source;
 	bus-width = <4>;
 	status = "okay";
 };
