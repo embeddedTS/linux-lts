@@ -314,7 +314,7 @@
 	#size-cells = <0>;
 	status = "okay";
 
-	usb {
+	hub@1 {
 		/* This compatible string is incorrect and not a real string used
 		 * by any driver as of 6.18. However. If this and the reg property
 		 * are removed, as they are not present in the devicetree binding
