@@ -530,7 +530,7 @@
 };
 
 &usbotg1 {
-	dr_mode = "device";
+	dr_mode = "peripheral";
 	srp-disable;
 	hnp-disable;
 	adp-disable;
