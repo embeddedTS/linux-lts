@@ -525,7 +525,8 @@
 	rts-gpios = <&gpio1 30 GPIO_ACTIVE_HIGH>;
 	linux,rs485-enabled-at-boot-time;
 	uart-has-rtscts;
-	dma-names = "", "";
+	/delete-property/ dmas;
+	/delete-property/ dma-names;
 	status = "okay";
 };
 
