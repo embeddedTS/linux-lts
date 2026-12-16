@@ -568,6 +568,8 @@ patternProperties:
     deprecated: true
   "^hannstar,.*":
     description: HannStar Display Corporation
+  "^hantronix,.*":
+    description: Hantronix, Inc.
   "^haochuangyi,.*":
     description: Shenzhen Haochuangyi Technology Co.,Ltd
   "^haoyu,.*":
