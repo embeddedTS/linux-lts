@@ -126,7 +126,6 @@
 		label = "AN_1";
 		output-ohms = <2000>; /* R2: 2k */
 		full-ohms = <8040>; /* R1 (6.04k) + R2 (2k) */
-		#io-channel-cells = <0>;
 	};
 
 	an_2_voltage: an-2-voltage {
@@ -135,7 +134,6 @@
 		label = "AN_2";
 		output-ohms = <2000>; /* R2: 2k */
 		full-ohms = <8040>; /* R1 (6.04k) + R2 (2k) */
-		#io-channel-cells = <0>;
 	};
 
 	an_3_voltage: an-3-voltage {
@@ -144,7 +142,6 @@
 		label = "AN_3";
 		output-ohms = <2000>; /* R2: 2k */
 		full-ohms = <8040>; /* R1 (6.04k) + R2 (2k) */
-		#io-channel-cells = <0>;
 	};
 
 	an_4_voltage: an-4-voltage {
@@ -153,7 +150,6 @@
 		label = "AN_4";
 		output-ohms = <3010>; /* R2: 3.01k */
 		full-ohms = <50010>; /* R1 (47k) + R2 (3.01k) */
-		#io-channel-cells = <0>;
 	};
 
 	clk_dp: clk-dp {
@@ -289,7 +285,6 @@
 		label = "VIN";
 		output-ohms = <4990>; /* R2: 4.9k */
 		full-ohms = <79990>; /* R1 (75k) + R2 (4.99k) */
-		#io-channel-cells = <0>;
 	};
 
 	an_5p2va: an-5p2va {
@@ -298,7 +293,6 @@
 		label = "5.2V_A";
 		output-ohms = <75000>; /* R2: 75k */
 		full-ohms = <150000>; /* R1 (75k) + R2 (75k) */
-		#io-channel-cells = <0>;
 	};
 
 	an_reg_5v: an-reg-5v {
@@ -307,7 +301,6 @@
 		label = "REG_5V";
 		output-ohms = <75000>; /* R2: 75k */
 		full-ohms = <150000>; /* R1 (75k) + R2 (75k) */
-		#io-channel-cells = <0>;
 	};
 
 	an_vchrg: an-vchrg {
@@ -316,7 +309,6 @@
 		label = "VCHRG";
 		output-ohms = <75000>; /* R2: 75k */
 		full-ohms = <150000>; /* R1 (75k) + R2 (75k) */
-		#io-channel-cells = <0>;
 	};
 
 	an_scap_plus: an-scap-plus {
@@ -325,7 +317,6 @@
 		label = "SCAP_PLUS";
 		output-ohms = <75000>; /* R2: 75k */
 		full-ohms = <150000>; /* R1 (75k) + R2 (75k) */
-		#io-channel-cells = <0>;
 	};
 
 	mikrobus_i2c_gpio: i2c-gpio {
