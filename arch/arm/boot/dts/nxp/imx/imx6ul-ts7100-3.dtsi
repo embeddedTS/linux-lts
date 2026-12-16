@@ -198,7 +198,8 @@
 	linux,rs485-enabled-at-boot-time;
 	/* No configuration of pin needed, no pull in FPGA, relies on pull in xceiver */
 	rs485-term-gpios = <&fpga_gpio1 8 GPIO_ACTIVE_HIGH>;
-	dma-names = "", "";
+	/delete-property/ dmas;
+	/delete-property/ dma-names;
 	status = "okay";
 };
 
@@ -223,7 +224,8 @@
 	linux,rs485-enabled-at-boot-time;
 	/* No configuration of pin needed, no pull in FPGA, relies on pull in xceiver */
 	rs485-term-gpios = <&fpga_gpio1 9 GPIO_ACTIVE_HIGH>;
-	dma-names = "", "";
+	/delete-property/ dmas;
+	/delete-property/ dma-names;
 	status = "okay";
 };
 
