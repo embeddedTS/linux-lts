@@ -11,11 +11,38 @@
 	aliases {
 		ethernet0 = &fec2;
 		ethernet1 = &fec1;
+		i2c0 = &i2c1_gpio;
 		gpio5 = &gpio6; /* Map FPGA gpio expander to gpiochip5 */
 	};
 
 	chosen {
 		stdout-path = &uart1;
+	};
+
+	/* The microcontroller watchdog requires a GPIO-driven bus. */
+	i2c1_gpio: i2c-gpio1 {
+		compatible = "i2c-gpio";
+		pinctrl-names = "default";
+		pinctrl-0 = <&pinctrl_i2c1_gpio>;
+		sda-gpios = <&gpio1 3 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		scl-gpios = <&gpio1 2 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		silabs: wdt@4a {
+			compatible = "technologic,ts-wdt";
+			timeout-sec = <500>;
+			enable-early;
+			reg = <0x4a>;
+			/*
+			 * Not using uC WDT by default any longer. If you need features
+			 * provided by this, such as a real poweroff state, an external
+			 * WDT, or proper feedback from the uC on the platform's reboot
+			 * source (via tsmicroctl), then enable this driver (and disable
+			 * the CPU driver, wdog1,  unless you want both active).
+			 */
+			status = "disabled";
+		};
 	};
 
 	led-controller {
@@ -191,33 +218,6 @@
 		gpios = <3 GPIO_ACTIVE_HIGH>;
 		output-high;
 		line-name = "VDD_SOC_IN_V";
-	};
-};
-
-/* These must be GPIO mode for uC WDT */
-&i2c1 {
-	compatible = "i2c-gpio";
-	pinctrl-names = "default";
-	pinctrl-0 = <&pinctrl_i2c1_gpio>;
-	sda-gpios = <&gpio1 3 (GPIO_ACTIVE_HIGH|GPIO_OPEN_DRAIN)>;
-	scl-gpios = <&gpio1 2 (GPIO_ACTIVE_HIGH|GPIO_OPEN_DRAIN)>;
-	#address-cells = <1>;
-	#size-cells = <0>;
-	status = "okay";
-
-	silabs: wdt@4a {
-		compatible = "technologic,ts-wdt";
-		timeout-sec = <500>;
-		enable-early;
-		reg = <0x4a>;
-		/*
-		 * Not using uC WDT by default any longer. If you need features
-		 * provided by this, such as a real poweroff state, an external
-		 * WDT, or proper feedback from the uC on the platform's reboot
-		 * source (via tsmicroctl), then enable this driver (and disable
-		 * the CPU driver, wdog1,  unless you want both active).
-		 */
-		status = "disabled";
 	};
 };
 
