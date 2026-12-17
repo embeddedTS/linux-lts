@@ -205,7 +205,7 @@
 	status = "okay";
 
 	spinor: flash@0 {
-		compatible = "issi,is25lp064", "jedec,spi-nor";
+		compatible = "jedec,spi-nor";
 		reg = <0>;
 		spi-max-frequency = <18000000>;
 	};
