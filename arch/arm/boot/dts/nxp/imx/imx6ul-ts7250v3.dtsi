@@ -698,13 +698,11 @@
 				reg = <0>;
 			};
 
-			spifram: spi@1 {
-				compatible = "cypress,fm25l16b", "atmel,at25";
+			spifram: fram@1 {
+				compatible = "cypress,fm25", "atmel,at25";
 				reg = <1>;
 				spi-max-frequency = <19800000>;
 				size = <0x800>;
-				address-width = <16>;
-				pagesize = <64>;
 			};
 
 			/* Onboard FPGA Flash */
