@@ -674,6 +674,8 @@ patternProperties:
     deprecated: true
   "^hannstar,.*":
     description: HannStar Display Corporation
+  "^hantronix,.*":
+    description: Hantronix, Inc.
   "^haochuangyi,.*":
     description: Shenzhen Haochuangyi Technology Co.,Ltd
   "^haoyu,.*":
@@ -963,6 +965,8 @@ patternProperties:
     description: Liebherr-Werk Nenzing GmbH
   "^lxa,.*":
     description: Linux Automation GmbH
+  "^lxd,.*":
+    description: LXD Research & Display
   "^m5stack,.*":
     description: M5Stack
   "^macnica,.*":

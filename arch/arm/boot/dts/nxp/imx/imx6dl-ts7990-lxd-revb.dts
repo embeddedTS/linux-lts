@@ -6,6 +6,7 @@
 /dts-v1/;
 #include "imx6dl.dtsi"
 #include "imx6qdl-ts7990.dtsi"
+#include "imx6qdl-ts7990-lxd.dtsi"
 
 / {
 	model = "embeddedTS i.MX6 Solo/DualLite TS-7990 (LXD) REV B";
@@ -13,36 +14,6 @@
 		     "technologic,imx6dl-ts7990-lxd",
 		     "technologic,imx6dl-ts7990",
 		     "fsl,imx6dl";
-
-	lcd_lvds0: disp0 {
-		compatible = "panel-lvds";
-		backlight = <&backlight0>;
-		width-mm = <154>;
-		height-mm = <90>;
-		data-mapping = "vesa-24";
-
-		panel-timing {
-			clock-frequency = <51200000>;
-			hactive = <1024>;
-			vactive = <600>;
-			hback-porch = <46>;
-			hfront-porch = <210>;
-			vback-porch = <23>;
-			vfront-porch = <12>;
-			hsync-len = <20>;
-			vsync-len = <10>;
-			de-active = <1>;
-			hsync-active = <1>;
-			vsync-active = <1>;
-			pixelclk-active = <0>;
-		};
-
-		port {
-			panel_in: endpoint {
-				remote-endpoint = <&lvds0_out>;
-			};
-		};
-	};
 
 	wifi_spi: spi-4 {
 		compatible = "spi-gpio";
@@ -84,24 +55,5 @@
 			MX6QDL_PAD_SD1_DAT1__GPIO1_IO17		0x1b088 /* SPI_1_CS# */
 			MX6QDL_PAD_ENET_RXD1__GPIO1_IO26	0x1b088 /* WIFI_IRQ# */
 		>;
-	};
-};
-
-&ldb {
-	status = "okay";
-
-	lvds-channel@0 {
-		fsl,data-mapping = "spwg";
-		fsl,data-width = <18>;
-
-		status = "okay";
-
-		port@4 {
-			reg = <4>;
-
-			lvds0_out: endpoint {
-				remote-endpoint = <&panel_in>;
-			};
-		};
 	};
 };

@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: GPL-2.0 OR X11
+/*
+ * Copyright 2017-2022 Technologic Systems, Inc. dba embeddedTS
+ */
+
+#include "imx6qdl-ts7990-rgb.dtsi"
+
+&lcd_panel {
+	compatible = "hantronix,hda700lt-gh";
+};

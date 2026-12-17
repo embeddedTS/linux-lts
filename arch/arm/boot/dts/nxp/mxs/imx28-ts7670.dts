@@ -34,7 +34,7 @@
 
 		isl12022: rtc@6f {
 			compatible = "isil,isl12022";
-			btse-minutes = <1>;
+			isil,compensation-in-battery-mode-mins = <1>;
 			isil,battery-trip-levels-microvolt = <2550000>, <2250000>;
 			reg = <0x6f>;
 		};
@@ -271,7 +271,7 @@
 	 * internal keeper and then the pin, if an input, will be left floating.
 	 */
 	pinctrl_hog_keeperonly: hog-pins@1 {
-		reg = <0>;
+		reg = <1>;
 		fsl,pinmux-ids = <
 			/* Push switch */
 			MX28_PAD_LCD_D20__GPIO_1_20
