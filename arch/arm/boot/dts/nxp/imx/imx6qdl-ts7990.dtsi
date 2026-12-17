@@ -151,7 +151,7 @@
 			ti,debounce-max = /bits/ 16 <0>;
 			ti,pressure-max = /bits/ 16 <15000>;
 			ti,pendown-gpio-debounce = <10000>;
-			linux,wakeup;
+			wakeup-source;
 		};
 	};
 };
