@@ -770,7 +770,6 @@
 	no-1-8-v;
 	disable-wp;
 	non-removable;
-	broken-cd;
 	bus-width = <4>;
 	status = "okay";
 };
