@@ -240,8 +240,6 @@
 			compatible = "technologic,ts7800v2-gpio";
 			gpio-controller;
 			#gpio-cells = <2>;
-			base = <64>;
-			ngpios = <118>;
 			#address-cells = <0x1>;
 			#size-cells = <0>;
 			reg = <2 0x0 0x60>;
