@@ -381,7 +381,6 @@
 	pinctrl-0 = <&pinctrl_weim_fpga &pinctrl_weim_cs0>;
 	#address-cells = <2>;
 	#size-cells = <1>;
-	clocks = <&clks IMX6UL_CLK_EIM>, <&clks IMX6UL_CLK_EIM_SLOW_SEL>;
 	ranges = <0 0 0x50000000 0x08000000>;
 	status = "okay";
 
