@@ -570,7 +570,6 @@
 		/* DB9 */
 		fpga_uart0: serial@0 {
 			compatible = "ns16550a";
-			device_type = "serial";
 			reg = <0x0 16>;
 
 			current-speed = <115200>;
@@ -585,7 +584,6 @@
 		/* COM2 RS-232 */
 		fpga_uart1: serial@10 {
 			compatible = "ns16550a";
-			device_type = "serial";
 			reg = <0x10 16>;
 
 			current-speed = <115200>;
@@ -600,7 +598,6 @@
 		/* COM3 RS-232 */
 		fpga_uart2: serial@20 {
 			compatible = "ns16550a";
-			device_type = "serial";
 			reg = <0x20 16>;
 
 			current-speed = <115200>;
@@ -615,7 +612,6 @@
 		/* COM2 RS-485 */
 		fpga_uart3: serial@30 {
 			compatible = "ns16550a";
-			device_type = "serial";
 			reg = <0x30 16>;
 
 			current-speed = <115200>;
@@ -630,7 +626,6 @@
 		/* COM2 RS-422 */
 		fpga_uart4: serial@40 {
 			compatible = "ns16550a";
-			device_type = "serial";
 			reg = <0x40 16>;
 
 			current-speed = <115200>;
@@ -645,7 +640,6 @@
 		/* Mikrobus UART */
 		fpga_uart5: serial@50 {
 			compatible = "ns16550a";
-			device_type = "serial";
 			reg = <0x50 16>;
 
 			current-speed = <115200>;
@@ -659,7 +653,6 @@
 
 		fpga_uart6: serial@60 {
 			compatible = "ns16550a";
-			device_type = "serial";
 			reg = <0x60 16>;
 
 			current-speed = <115200>;
@@ -673,7 +666,6 @@
 
 		fpga_uart7: serial@70 {
 			compatible = "ns16550a";
-			device_type = "serial";
 			reg = <0x70 16>;
 
 			current-speed = <115200>;
@@ -687,7 +679,6 @@
 
 		fpga_uart8: serial@80 {
 			compatible = "ns16550a";
-			device_type = "serial";
 			reg = <0x80 16>;
 
 			current-speed = <115200>;
