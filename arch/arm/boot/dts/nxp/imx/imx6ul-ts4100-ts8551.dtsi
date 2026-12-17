@@ -14,13 +14,11 @@
 	pinctrl-0 = <&pinctrl_ecspi3>;
 	status = "okay";
 
-        spifram: eeprom@1 {
-                compatible = "atmel,at25", "cypress,fm25l16b";
+        spifram: fram@1 {
+                compatible = "cypress,fm25", "atmel,at25";
                 reg = <1>;
                 spi-max-frequency = <2000000>;
                 size = <0x800>;
-                address-width = <16>;
-                pagesize = <64>;
         };
 
 };
