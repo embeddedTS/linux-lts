@@ -500,7 +500,7 @@
 				ti,x-plate-ohms = /bits/ 16 <292>;
 				ti,y-plate-ohms = /bits/ 16 <584>;
 				ti,pressure-min = /bits/ 16 <300>;
-				linux,wakeup;
+				wakeup-source;
 			};
 
 			spifram: eeprom@1 {
