@@ -397,9 +397,9 @@
 	#address-cells = <2>;
 	#size-cells = <1>;
 
-	fpga: bus@50000000 {
+	fpga: bus@0,0 {
 		compatible = "simple-bus";
-		reg = <0 0x50000000 0x00010000>;
+		reg = <0 0 0x10000>;
 		#address-cells = <1>;
 		#size-cells = <1>;
 		ranges = <0 0 0 0x10000>;
@@ -413,14 +413,14 @@
 			0		// EIM_CSnWCR2 @ 0x021b8014
 		>;
 
-		fpga_syscon: bus@50004000 {
+		fpga_syscon: bus@4000 {
 			compatible = "simple-bus";
 			#address-cells = <0x1>;
 			#size-cells = <0x1>;
 			reg = <0x4000 0x100>;
 			ranges = <0 0x4000 0x100>;
 
-			fpga_gpio0: gpio@50004010 {
+			fpga_gpio0: gpio@10 {
 				compatible = "technologic,ts71xxweim-gpio";
 				reg = <0x10 0x08>, <0x80 0x10>;
 				gpio-controller;
@@ -433,21 +433,21 @@
 				#interrupt-cells = <1>;
 			};
 
-			fpga_gpio1: gpio@50004040 {
+			fpga_gpio1: gpio@40 {
 				compatible = "technologic,ts71xxweim-gpio";
 				reg = <0x40 0x08>;
 				gpio-controller;
 				#gpio-cells = <2>;
 			};
 
-			fpga_gpio2: gpio@50004050 {
+			fpga_gpio2: gpio@50 {
 				compatible = "technologic,ts71xxweim-gpio";
 				reg = <0x50 0x08>;
 				gpio-controller;
 				#gpio-cells = <2>;
 			};
 
-			fpga_intc: interrupt-controller@50004024 {
+			fpga_intc: interrupt-controller@0 {
 				compatible = "technologic,ts71xxweim-intc";
 				reg = <0x00 0x50>;
 
@@ -459,7 +459,7 @@
 			};
 		};
 
-		fpga_uart0: serial@50000000 {
+		fpga_uart0: serial@0 {
 			compatible = "ns16550a";
 			current-speed = <115200>;
 			reg-shift = <1>;
@@ -470,7 +470,7 @@
 			interrupts = <0>;
 		};
 
-		opencores_spi1: spi@50000120 {
+		opencores_spi1: spi@120 {
 			#address-cells = <1>;
 			#size-cells = <0>;
 			compatible = "opencores,spi-oc";
