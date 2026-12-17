@@ -693,7 +693,6 @@
 		ti,gpi1-func = <0>;
 		ti,gpios-func = <0>, <0>, <0>;
 		ti,gpios-drive = <0>, <0>, <0>;
-		ti,gpa-gpio = <0>;
 		ti,in-ch-en = <1>;
 		ti,out-ch-en = <1>;
 		ti,incl-ac-coup = <0>;
