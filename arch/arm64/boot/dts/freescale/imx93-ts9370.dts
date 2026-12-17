@@ -190,7 +190,7 @@
 		};
 	};
 
-	mux_spi: spi-mux-controller {
+	mux_spi: mux-controller-0 {
 		compatible = "gpio-mux";
 		#mux-control-cells = <0>;
 		mux-gpios = <&fpga_gpio2 7 GPIO_ACTIVE_HIGH>,
@@ -198,7 +198,7 @@
 			    <&fpga_gpio2 9 GPIO_ACTIVE_HIGH>;
 	};
 
-	mux_adc: adc-mux-controller {
+	mux_adc: mux-controller-1 {
 		compatible = "gpio-mux";
 		#mux-control-cells = <0>;
 		mux-gpios = <&fpga_gpio1 18 GPIO_ACTIVE_HIGH>,
