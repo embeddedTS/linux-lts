@@ -749,13 +749,14 @@
 			interrupts = <19 IRQ_TYPE_LEVEL_HIGH>;
 		};
 
-		mikro_i2c: mikro_i2c@188 {
+		mikro_i2c: i2c@188 {
 			compatible = "opencores,i2c-ocores";
 			reg = <0x188 16>;
+			#address-cells = <1>;
+			#size-cells = <0>;
 			interrupt-parent = <&fpga_intc>;
 			interrupts = <20 IRQ_TYPE_LEVEL_HIGH>;
 			clocks = <&fpga_clk_weim_bclk>;
-			clock-names = "i2c-oc-clk";
 			reg-io-width = <1>;
 			reg-shift = <1>;
 		};
