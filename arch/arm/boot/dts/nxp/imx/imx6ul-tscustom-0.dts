@@ -562,7 +562,7 @@
 	pinctrl-0 = <&pinctrl_usdhc2>;
 	no-1-8-v;
 	disable-wp;
-	broken-cd = <1>;
+	broken-cd;
 	bus-width = <4>;
 	status = "okay";
 };
