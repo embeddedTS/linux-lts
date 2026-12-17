@@ -237,7 +237,7 @@
 	pinctrl-names = "default";
 	pinctrl-0 = <&pinctrl_hog &pinctrl_lcd_gpio>;
 
-	pinctrl_ecspi2_touch: ecspi2 {
+	pinctrl_ecspi2_touch: ecspi2-touchgrp {
 		fsl,pins = <
 			MX6QDL_PAD_CSI0_DAT8__ECSPI2_SCLK	0x100b1
 			MX6QDL_PAD_CSI0_DAT9__ECSPI2_MOSI	0x100b1
@@ -274,7 +274,7 @@
 		>;
 	};
 
-	pinctrl_eim: eim {
+	pinctrl_eim: eimgrp {
 		fsl,pins = <
 			MX6QDL_PAD_EIM_DA0__EIM_AD00		0x1b088 // MUX_AD_00
 			MX6QDL_PAD_EIM_DA1__EIM_AD01		0x1b088 // MUX_AD_01
@@ -338,13 +338,13 @@
 	#size-cells = <0>;
 	status = "okay";
 
-	usb1@1 {
+	hub@1 {
 		compatible = "usb424,9514";
 		reg = <1>;
 		#address-cells = <1>;
 		#size-cells = <0>;
 
-		ethernet: usbether@1 {
+		ethernet: ethernet@1 {
 			compatible = "usb424,ec00";
 			reg = <1>;
 		};

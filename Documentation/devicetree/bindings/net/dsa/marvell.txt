@@ -32,6 +32,12 @@ Required properties:
 
 Optional properties:
 
+- clocks		: External switch reference clock.
+- clock-names		: Must be "switch" when clocks is present.
+- reset-assert-us	: Minimum time to assert reset in microseconds.
+- reset-deassert-us	: Minimum delay after releasing reset in microseconds.
+- switch-needs-reset	: Assert and release reset before probing the switch.
+			  The reset flag and timings require reset-gpios.
 - reset-gpios		: Should be a gpio specifier for a reset line
 - interrupts		: Interrupt from the switch
 - interrupt-controller	: Indicates the switch is itself an interrupt

@@ -314,13 +314,13 @@
 	#size-cells = <0>;
 	status = "okay";
 
-	usb1@1 {
+	hub@1 {
 		compatible = "usb424,9514";
 		reg = <1>;
 		#address-cells = <1>;
 		#size-cells = <0>;
 
-		ethernet: usbether@1 {
+		ethernet: ethernet@1 {
 			compatible = "usb424,ec00";
 			reg = <1>;
 		};
