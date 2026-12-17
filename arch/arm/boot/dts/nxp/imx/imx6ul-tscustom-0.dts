@@ -122,25 +122,25 @@
 		 * the default state of LEDs can be set, which is why the LED
 		 * subsystem is used.
 		 */
-		en-oled-3v3 {
+		led-6 {
 			label = "en-oled-3v3";
 			gpios = <&gpio3 8 GPIO_ACTIVE_HIGH>;
 			default-state = "off";
 		};
 
-		en-usb-5v {
+		led-7 {
 			label = "en-usb-5v";
 			gpios = <&gpio3 14 GPIO_ACTIVE_HIGH>;
 			default-state = "on";
 		};
 
-		en-rf-24v {
+		led-8 {
 			label = "en-rf-24v";
 			gpios = <&gpio3 10 GPIO_ACTIVE_HIGH>;
 			default-state = "off";
 		};
 
-		en-iso485-term {
+		led-9 {
 			label = "en-iso485-term";
 			gpios = <&gpio1 31 GPIO_ACTIVE_HIGH>;
 			default-state = "on";
@@ -161,14 +161,14 @@
 	};
 
 
-	reg_enet_3v3: regulator-phy@0 {
+	reg_enet_3v3: regulator-phy {
 		compatible = "regulator-fixed";
 		regulator-name = "enet_3v3";
 		regulator-min-microvolt = <3300000>;
 		regulator-max-microvolt = <3300000>;
 	};
 
-	reg_gpio_dvfs: regulator-gpio {
+	reg_gpio_dvfs: regulator-dvfs {
 		compatible = "regulator-gpio";
 		pinctrl-names = "default";
 		pinctrl-0 = <&pinctrl_dvfs>;
