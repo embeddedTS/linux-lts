@@ -115,14 +115,12 @@
 		compatible = "iio-hwmon";
 		io-channels = <&an_3p3v 0>, <&wizard_adc 1>, <&wizard_adc 2>,
 			<&wizard_adc 3>, <&an_5v 0>, <&an_8v_48v 0>;
-		io-channel-names = "3.3V", "VDD_ARM_CAP", "VDD_SOC_CAP", "5V_A", "8V_48V";
 		status = "disabled";
 	};
 
 	wizard-temp {
 		compatible = "iio-hwmon";
 		io-channels = <&wizard_temp>;
-		io-channel-names = "Wizard Temp";
 		status = "okay";
 	};
 };
