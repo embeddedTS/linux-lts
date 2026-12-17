@@ -11,7 +11,7 @@
 		stdout-path = &uart1;
 	};
 
-	memory {
+	memory@80000000 {
 		device_type = "memory";
 		/* Set by u-boot */
 		reg = <0x80000000 0>;
