@@ -463,7 +463,6 @@
 
 		fpga_uart0: serial@50000000 {
 			compatible = "ns16550a";
-			device_type = "serial";
 			current-speed = <115200>;
 			reg-shift = <1>;
 			reg-io-width = <1>;
