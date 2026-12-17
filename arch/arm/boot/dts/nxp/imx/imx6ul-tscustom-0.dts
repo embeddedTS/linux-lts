@@ -26,7 +26,8 @@
 		stdout-path = &uart1;
 	};
  
-	memory {
+	memory@80000000 {
+		device_type = "memory";
 		reg = <0x80000000 0x20000000>;
 	};
  
@@ -204,7 +205,7 @@
 	status = "okay";
 
 	spinor: flash@0 {
-		compatible = "issi,is25lp064", "jedec,spi-nor";
+		compatible = "jedec,spi-nor";
 		reg = <0>;
 		spi-max-frequency = <18000000>;
 	};
@@ -524,13 +525,13 @@
 	pinctrl-0 = <&pinctrl_uart4>;
 	rts-gpios = <&gpio1 30 GPIO_ACTIVE_HIGH>;
 	linux,rs485-enabled-at-boot-time;
-	uart-has-rtscts;
-	dma-names = "", "";
+	/delete-property/ dmas;
+	/delete-property/ dma-names;
 	status = "okay";
 };
 
 &usbotg1 {
-	dr_mode = "device";
+	dr_mode = "peripheral";
 	srp-disable;
 	hnp-disable;
 	adp-disable;

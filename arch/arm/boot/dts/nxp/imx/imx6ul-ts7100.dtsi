@@ -11,7 +11,7 @@
 		stdout-path = &uart1;
 	};
 
-	memory {
+	memory@80000000 {
 		device_type = "memory";
 		/* Set by u-boot */
 		reg = <0x80000000 0>;
@@ -44,14 +44,11 @@
 		regulator-max-microvolt = <3300000>;
 	};
 
-	reg_lcdif_enable: regulator-lcdif-en {
+	reg_lcd_2v8: regulator-lcd-2v8 {
 		compatible = "regulator-fixed";
-		regulator-name = "LCDIF_EN";
-		regulator-min-microvolt = <3300000>;
-		regulator-max-microvolt = <3300000>;
-		gpio = <&fpga_gpio2 1 GPIO_ACTIVE_HIGH>;
-		enable-active-high;
-		regulator-boot-on;
+		regulator-name = "LCD_2.8V";
+		regulator-min-microvolt = <2800000>;
+		regulator-max-microvolt = <2800000>;
 		regulator-always-on;
 	};
 
@@ -71,8 +68,11 @@
 	};
 
 	panel {
+		compatible = "tianma,tm028hbhg55-00", "panel-dpi";
 		label = "st7789v";
-		compatible = "panel-dpi";
+		power-supply = <&reg_lcd_2v8>;
+		/* The FPGA latches the switch from splash to RGB until reset. */
+		enable-gpios = <&fpga_gpio2 1 GPIO_ACTIVE_HIGH>;
 		width-mm = <43>;
 		height-mm = <58>;
 
@@ -346,7 +346,6 @@
 &lcdif {
 	pinctrl-names = "default";
 	pinctrl-0 = <&pinctrl_lcd_ctrl>;
-	lcd-supply = <&reg_lcdif_enable>;
 	status = "okay";
 
 	port {
@@ -398,9 +397,9 @@
 	#address-cells = <2>;
 	#size-cells = <1>;
 
-	fpga: bus@50000000 {
+	fpga: bus@0,0 {
 		compatible = "simple-bus";
-		reg = <0 0x50000000 0x00010000>;
+		reg = <0 0 0x10000>;
 		#address-cells = <1>;
 		#size-cells = <1>;
 		ranges = <0 0 0 0x10000>;
@@ -414,14 +413,14 @@
 			0		// EIM_CSnWCR2 @ 0x021b8014
 		>;
 
-		fpga_syscon: bus@50004000 {
+		fpga_syscon: bus@4000 {
 			compatible = "simple-bus";
 			#address-cells = <0x1>;
 			#size-cells = <0x1>;
 			reg = <0x4000 0x100>;
 			ranges = <0 0x4000 0x100>;
 
-			fpga_gpio0: gpio@50004010 {
+			fpga_gpio0: gpio@10 {
 				compatible = "technologic,ts71xxweim-gpio";
 				reg = <0x10 0x08>, <0x80 0x10>;
 				gpio-controller;
@@ -434,21 +433,21 @@
 				#interrupt-cells = <1>;
 			};
 
-			fpga_gpio1: gpio@50004040 {
+			fpga_gpio1: gpio@40 {
 				compatible = "technologic,ts71xxweim-gpio";
 				reg = <0x40 0x08>;
 				gpio-controller;
 				#gpio-cells = <2>;
 			};
 
-			fpga_gpio2: gpio@50004050 {
+			fpga_gpio2: gpio@50 {
 				compatible = "technologic,ts71xxweim-gpio";
 				reg = <0x50 0x08>;
 				gpio-controller;
 				#gpio-cells = <2>;
 			};
 
-			fpga_intc: interrupt-controller@50004024 {
+			fpga_intc: interrupt-controller@0 {
 				compatible = "technologic,ts71xxweim-intc";
 				reg = <0x00 0x50>;
 
@@ -460,7 +459,7 @@
 			};
 		};
 
-		fpga_uart0: serial@50000000 {
+		fpga_uart0: serial@0 {
 			compatible = "ns16550a";
 			current-speed = <115200>;
 			reg-shift = <1>;
@@ -471,7 +470,7 @@
 			interrupts = <0>;
 		};
 
-		opencores_spi1: spi@50000120 {
+		opencores_spi1: spi@120 {
 			#address-cells = <1>;
 			#size-cells = <0>;
 			compatible = "opencores,spi-oc";
@@ -501,13 +500,11 @@
 				wakeup-source;
 			};
 
-			spifram: eeprom@1 {
-				compatible = "atmel,at25";
+			spifram: fram@1 {
+				compatible = "cypress,fm25", "atmel,at25";
 				reg = <1>;
 				spi-max-frequency = <20000000>;
 				size = <0x800>;
-				address-width = <16>;
-				pagesize = <64>;
 			};
 
 			spisplash: flash@2 {
