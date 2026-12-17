@@ -388,9 +388,9 @@
 	ranges = <0 0 0x50000000 0x08000000>;
 	status = "okay";
 
-	fpga: fpga@50000000 {
+	fpga: bus@0,0 {
 		compatible = "simple-bus";
-		reg = <0 0x50000000 0x00010000>;
+		reg = <0 0 0x10000>;
 		#address-cells = <1>;
 		#size-cells = <1>;
 		ranges = <0 0 0 0x10000>;
@@ -404,7 +404,7 @@
 			0		// EIM_CSnWCR2 @ 0x021b8014
 		>;
 
-		syscon: syscon@4000 {
+		syscon: bus@4000 {
 			compatible = "simple-bus";
 			#address-cells = <0x1>;
 			#size-cells = <0x1>;
