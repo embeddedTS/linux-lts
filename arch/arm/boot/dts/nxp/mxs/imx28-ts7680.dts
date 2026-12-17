@@ -68,7 +68,6 @@
 		mma8451: accelerometer@1c {
 			compatible = "fsl,mma8451";
 			reg = <0x1c>;
-			position = <0>;
 			vdd-supply = <&reg_3v3>;
 			vddio-supply = <&reg_3v3>;
 			interrupt-parent = <&gpio0>;
