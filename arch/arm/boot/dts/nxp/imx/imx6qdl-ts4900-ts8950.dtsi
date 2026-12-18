@@ -174,8 +174,15 @@
 
 &gpio2 {
 	gpio-line-names = "", "", "", "", "", "", "", "", "", "", "", "", "",
-		"", "", "", "IRQ7", "", "XBEE_CTS", "", "", "OFF_BD_RESET",
-		"", "", "", "", "", "", "", "", "", "";
+		"", "", "", "IRQ7", "", "XBEE_CTS#", "", "", "OFF_BD_RESET#",
+		"", "", "", "", "", "", "", "BUS_BHE#", "", "";
+};
+
+&gpio3 {
+	gpio-line-names = "MUX_AD_00", "MUX_AD_01", "MUX_AD_02", "MUX_AD_03",
+		"MUX_AD_04", "MUX_AD_05", "MUX_AD_06", "MUX_AD_07", "MUX_AD_08",
+		"MUX_AD_09", "MUX_AD_10", "MUX_AD_11", "MUX_AD_12", "MUX_AD_13",
+		"MUX_AD_14", "MUX_AD_15";
 };
 
 &gpio4 {
