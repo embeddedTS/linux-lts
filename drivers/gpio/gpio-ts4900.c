@@ -33,8 +33,11 @@ static int ts4900_gpio_get_direction(struct gpio_chip *chip,
 {
 	struct ts4900_gpio_priv *priv = gpiochip_get_data(chip);
 	unsigned int reg;
+	int ret;
 
-	regmap_read(priv->regmap, offset, &reg);
+	ret = regmap_read(priv->regmap, offset, &reg);
+	if (ret)
+		return ret;
 
 	if (reg & TS4900_GPIO_OE)
 		return GPIO_LINE_DIRECTION_OUT;
@@ -66,14 +69,19 @@ static int ts4900_gpio_direction_output(struct gpio_chip *chip,
 	 * GPIO's DAT bit to what is requested and then set the OE bit. This
 	 * prevents a glitch that can occur on the IO line.
 	 */
-	regmap_read(priv->regmap, offset, &reg);
+	ret = regmap_read(priv->regmap, offset, &reg);
+	if (ret)
+		return ret;
+
 	if (!(reg & TS4900_GPIO_OE)) {
 		if (value)
 			reg = TS4900_GPIO_OUT;
 		else
 			reg &= ~TS4900_GPIO_OUT;
 
-		regmap_write(priv->regmap, offset, reg);
+		ret = regmap_write(priv->regmap, offset, reg);
+		if (ret)
+			return ret;
 	}
 
 	if (value)
@@ -89,8 +97,11 @@ static int ts4900_gpio_get(struct gpio_chip *chip, unsigned int offset)
 {
 	struct ts4900_gpio_priv *priv = gpiochip_get_data(chip);
 	unsigned int reg;
+	int ret;
 
-	regmap_read(priv->regmap, offset, &reg);
+	ret = regmap_read(priv->regmap, offset, &reg);
+	if (ret)
+		return ret;
 
 	return !!(reg & priv->input_bit);
 }
