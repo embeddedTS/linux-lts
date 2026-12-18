@@ -99,12 +99,12 @@ static void ts4900_gpio_set(struct gpio_chip *chip, unsigned int offset,
 			    int value)
 {
 	struct ts4900_gpio_priv *priv = gpiochip_get_data(chip);
+	unsigned int val = value ? TS4900_GPIO_OUT : 0;
 
-	if (value)
-		regmap_update_bits(priv->regmap, offset, TS4900_GPIO_OUT,
-				   TS4900_GPIO_OUT);
+	if (priv->input_bit == TS4900_GPIO_OUT)
+		regmap_write_bits(priv->regmap, offset, TS4900_GPIO_OUT, val);
 	else
-		regmap_update_bits(priv->regmap, offset, TS4900_GPIO_OUT, 0);
+		regmap_update_bits(priv->regmap, offset, TS4900_GPIO_OUT, val);
 }
 
 static const struct regmap_config ts4900_regmap_config = {
@@ -146,9 +146,9 @@ static int ts4900_gpio_probe(struct i2c_client *client)
 	if (of_property_read_u32(client->dev.of_node, "ngpios", &ngpio))
 		ngpio = DEFAULT_PIN_NUMBER;
 
-	
 	if (of_property_read_u32(client->dev.of_node, "base", &base))
 		base = -1;
+
 
 	priv = devm_kzalloc(&client->dev, sizeof(*priv), GFP_KERNEL);
 	if (!priv)
