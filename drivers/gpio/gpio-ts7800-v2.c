@@ -26,6 +26,8 @@ struct ts7800v2_gpio_priv {
 	void __iomem  *syscon;
 	struct gpio_chip gpio_chip;
 	spinlock_t lock;
+	u32 row_out[4];
+	u32 header_inputs;
 };
 
 /* DIO number : bit position in relevant syscon reg or regs */
@@ -172,27 +174,28 @@ static int ts7800v2_gpio_get_direction(struct gpio_chip *chip,
 	struct ts7800v2_gpio_priv *priv = to_gpio_ts7800v2(chip);
 	unsigned int reg, bit, ret;
 
-	bit = BIT(dio_bitpositions[offset]);
-
 	if (offset >= TS7800V2_NR_DIO)
 		return -EINVAL;
 
+	bit = BIT(dio_bitpositions[offset]);
+
 	/* offset < 26 is special because open drain. */
 	if (offset < 26) {
-		reg = readl(priv->syscon + LCD_DIO_OUT);
-		ret = !(reg & bit);
+		/* A high output and an input both release the pin. */
+		guard(spinlock_irqsave)(&priv->lock);
+		return !!(priv->header_inputs & bit);
 	} else if (offset < 58) {
 		reg = readl(priv->syscon + ROW_A_DIR);
-		ret = !!(reg & bit);
+		ret = !(reg & bit);
 	} else if (offset < 83) {
 		reg = readl(priv->syscon + ROW_B_DIR);
-		ret = !!(reg & bit);
+		ret = !(reg & bit);
 	} else if (offset < 101) {
 		reg = readl(priv->syscon + ROW_C_DIR);
-		ret = !!(reg & bit);
+		ret = !(reg & bit);
 	} else if (offset < 116) {
 		reg = readl(priv->syscon + ROW_D_DIR);
-		ret = !!(reg & bit);
+		ret = !(reg & bit);
 	}
 	/* offset > 116 are all output-only. */
 	else
@@ -221,6 +224,7 @@ static int ts7800v2_gpio_direction_input(struct gpio_chip *chip,
 		 * The LCD/DIO pins are open-drain with pull-ups, so making
 		 * one an 'input' is the same as setting the pin high
 		 */
+		priv->header_inputs |= bit;
 		reg = readl(priv->syscon + LCD_DIO_OUT);
 		reg |= bit;
 		writel(reg, priv->syscon + LCD_DIO_OUT);
@@ -260,6 +264,16 @@ static unsigned int ts7800v2_gpio_rmw(unsigned int reg, unsigned int bit,
 	return reg;
 }
 
+/* PC/104 reads sample pins, so preserve other outputs from the shadow. */
+static void ts7800v2_set_row(struct ts7800v2_gpio_priv *priv,
+			    unsigned int reg, unsigned int bit, int value)
+{
+	u32 *out = &priv->row_out[(reg - ROW_A_DATA) / sizeof(u32)];
+
+	*out = ts7800v2_gpio_rmw(*out, bit, value);
+	writel(*out, priv->syscon + reg);
+}
+
 static int ts7800v2_gpio_direction_output(struct gpio_chip *chip,
 	unsigned int offset, int value)
 {
@@ -273,47 +287,30 @@ static int ts7800v2_gpio_direction_output(struct gpio_chip *chip,
 	spin_lock_irqsave(&priv->lock, flags);
 
 	if (offset < 26) {
-		/* SPI_MISO, read-only pin, can't make an output */
-		if (offset == 8) {
-			ret = -EINVAL;
-		} else {
-			reg = readl(priv->syscon + LCD_DIO_OUT);
-			reg = ts7800v2_gpio_rmw(reg, bit, value);
-			writel(reg, priv->syscon + LCD_DIO_OUT);
-		}
-	} else if (offset < 58) {  /* pc/104 Row A */
-		reg = readl(priv->syscon + ROW_A_DATA);
+		priv->header_inputs &= ~bit;
+		reg = readl(priv->syscon + LCD_DIO_OUT);
 		reg = ts7800v2_gpio_rmw(reg, bit, value);
-		writel(reg, priv->syscon + ROW_A_DATA);
+		writel(reg, priv->syscon + LCD_DIO_OUT);
+	} else if (offset < 58) {  /* pc/104 Row A */
+		ts7800v2_set_row(priv, ROW_A_DATA, bit, value);
 		reg = readl(priv->syscon + ROW_A_DIR);
 		reg |= bit;
 		writel(reg, priv->syscon + ROW_A_DIR);
 	} else if (offset < 83) {  /* pc/104 Row B */
-		reg = readl(priv->syscon + ROW_B_DATA);
-		reg = ts7800v2_gpio_rmw(reg, bit, value);
-		writel(reg, priv->syscon + ROW_B_DATA);
+		ts7800v2_set_row(priv, ROW_B_DATA, bit, value);
 		reg = readl(priv->syscon + ROW_B_DIR);
 		reg |= bit;
 		writel(reg, priv->syscon + ROW_B_DIR);
 	} else if (offset < 101) { /* pc/104 Row C */
-		reg = readl(priv->syscon + ROW_C_DATA);
-		reg = ts7800v2_gpio_rmw(reg, bit, value);
-		writel(reg, priv->syscon + ROW_C_DATA);
+		ts7800v2_set_row(priv, ROW_C_DATA, bit, value);
 		reg = readl(priv->syscon + ROW_C_DIR);
 		reg |= bit;
 		writel(reg, priv->syscon + ROW_C_DIR);
 	} else if (offset < 116) { /* pc/104 Row D */
-		if (offset >= 104 && offset <= 107) {
-			/* D[4..7], read-only pins */
-			ret = -EINVAL;
-		} else {
-			reg = readl(priv->syscon + ROW_D_DATA);
-			reg = ts7800v2_gpio_rmw(reg, bit, value);
-			writel(reg, priv->syscon + ROW_D_DATA);
-			reg = readl(priv->syscon + ROW_D_DIR);
-			reg |= bit;
-			writel(reg, priv->syscon + ROW_D_DIR);
-		}
+		ts7800v2_set_row(priv, ROW_D_DATA, bit, value);
+		reg = readl(priv->syscon + ROW_D_DIR);
+		reg |= bit;
+		writel(reg, priv->syscon + ROW_D_DIR);
 	} else if (offset < 118)  { /* WIFI control bits, nothing to do */
 		reg = readl(priv->syscon + MISC_IO);
 		reg = ts7800v2_gpio_rmw(reg, bit, value);
@@ -356,10 +353,16 @@ static int ts7800v2_gpio_get(struct gpio_chip *chip, unsigned int offset)
 		reg_num = ROW_C_DATA;
 	else if (offset < 116)
 		reg_num = ROW_D_DATA;
-	else if (offset < 118)
+	else if (offset < 118 || offset == 119)
 		reg_num = MISC_IO;
 	else
-		return -1;
+		reg_num = LCD_DIO_OUT;
+
+	/* ISA_RESET on B2 has no input pad. */
+	if (offset == 58 && (readl(priv->syscon + ROW_B_DIR) & bit)) {
+		guard(spinlock_irqsave)(&priv->lock);
+		return !!(priv->row_out[1] & bit);
+	}
 
 	reg = readl(priv->syscon + reg_num);
 	return !!(reg & bit);
@@ -375,20 +378,12 @@ static void ts7800v2_gpio_set(struct gpio_chip *chip, unsigned int offset,
 	bit = BIT(dio_bitpositions[offset]);
 
 	if (offset < 26) {   /* DIO or LCD header,  */
-		if (offset == 8)  { /* SPI_MISO, read-only pin, can't set */
-			dev_info(priv->gpio_chip.parent, "error: DIO #%d, read-only pin, can't be set\n",
-						priv->gpio_chip.base + offset);
-			return;
-		}
 		reg_num = LCD_DIO_OUT;
 	} else if (offset < 58) {  /* pc/104 Row A */
 		reg_num = ROW_A_DATA;
 	} else if (offset < 83) {  /* pc/104 Row B */
 		reg_num = ROW_B_DATA;
 	} else if (offset < 101) { /* pc/104 Row C */
-		if (offset >= 104 && offset <= 107) {  /* D[4..7], read-only pins */
-			return;
-		}
 		reg_num = ROW_C_DATA;
 	} else if (offset < 116) { /* pc/104 Row D */
 		reg_num = ROW_D_DATA;
@@ -405,12 +400,13 @@ static void ts7800v2_gpio_set(struct gpio_chip *chip, unsigned int offset,
 	}
 
 	spin_lock_irqsave(&priv->lock, flags);
-	reg = readl(priv->syscon + reg_num);
-	if (value)
-		reg |= bit;
-	else
-		reg &= ~bit;
-	writel(reg, priv->syscon + reg_num);
+	if (reg_num >= ROW_A_DATA && reg_num <= ROW_D_DATA) {
+		ts7800v2_set_row(priv, reg_num, bit, value);
+	} else {
+		reg = readl(priv->syscon + reg_num);
+		reg = ts7800v2_gpio_rmw(reg, bit, value);
+		writel(reg, priv->syscon + reg_num);
+	}
 	spin_unlock_irqrestore(&priv->lock, flags);
 }
 
@@ -447,7 +443,7 @@ static int ts7800v2_gpio_probe(struct platform_device *pdev)
 
 	membase = devm_ioremap(dev, res->start, resource_size(res));
 
-	if (IS_ERR(membase)) {
+	if (!membase) {
 		pr_err("Could not map resource\n");
 		return -ENOMEM;
 	}
@@ -456,13 +452,18 @@ static int ts7800v2_gpio_probe(struct platform_device *pdev)
 	if (!priv)
 		return -ENOMEM;
 
+	/* Seed driven pins, assuming ISA_RESET starts deasserted. */
+	for (unsigned int i = 0; i < ARRAY_SIZE(priv->row_out); i++)
+		priv->row_out[i] = readl(membase + ROW_A_DATA + i * 4) &
+				   readl(membase + ROW_A_DIR + i * 4);
+	priv->row_out[1] &= ~BIT(1);
+	priv->header_inputs = readl(membase + LCD_DIO_OUT);
 	priv->syscon = membase;
 	spin_lock_init(&priv->lock);
 	priv->gpio_chip = template_chip;
 	priv->gpio_chip.label = "ts7800v2-gpio";
 	priv->gpio_chip.ngpio = TS7800V2_NR_DIO;
 	priv->gpio_chip.base = -1;
-	pdev->dev.platform_data = &priv;
 	priv->gpio_chip.parent = dev;
 
 	platform_set_drvdata(pdev, priv);
