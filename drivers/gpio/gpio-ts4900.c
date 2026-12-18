@@ -9,6 +9,7 @@
 #include <linux/gpio/driver.h>
 #include <linux/i2c.h>
 #include <linux/module.h>
+#include <linux/of.h>
 #include <linux/property.h>
 #include <linux/regmap.h>
 
@@ -20,12 +21,60 @@
 #define TS4900_GPIO_OE		0x01
 #define TS4900_GPIO_OUT		0x02
 #define TS4900_GPIO_IN		0x04
-#define TS7970_GPIO_IN		0x02
+
+struct ts4900_input_exception {
+	u16 offset;
+	u16 reg;
+	u8 mask;
+};
+
+struct ts4900_gpio_data {
+	unsigned int input_bit;
+	const struct ts4900_input_exception *exceptions;
+	unsigned int num_exceptions;
+};
+
+static const struct ts4900_gpio_data ts4900_data = {
+	.input_bit = TS4900_GPIO_IN,
+};
+
+static const struct ts4900_input_exception ts7970_input_exceptions[] = {
+	{ .offset = 15, .reg = 15, .mask = BIT(2) }, /* BT_RTS */
+	{ .offset = 31, .reg = 31, .mask = BIT(2) }, /* Push switch */
+};
+
+static const struct ts4900_gpio_data ts7970_data = {
+	.input_bit = TS4900_GPIO_OUT,
+	.exceptions = ts7970_input_exceptions,
+	.num_exceptions = ARRAY_SIZE(ts7970_input_exceptions),
+};
+
+static const struct ts4900_input_exception ts7990_input_exceptions[] = {
+	{ .offset = 15, .reg = 15, .mask = BIT(2) }, /* BT_RTS */
+};
+
+static const struct ts4900_gpio_data ts7990_data = {
+	.input_bit = TS4900_GPIO_OUT,
+	.exceptions = ts7990_input_exceptions,
+	.num_exceptions = ARRAY_SIZE(ts7990_input_exceptions),
+};
+
+static const struct ts4900_input_exception ts7680_input_exceptions[] = {
+	{ .offset = 15, .reg = 14, .mask = BIT(0) }, /* DIO_0 */
+	{ .offset = 16, .reg = 14, .mask = BIT(1) }, /* DIO_1 */
+	{ .offset = 17, .reg = 14, .mask = BIT(2) }, /* DIO_2 */
+};
+
+static const struct ts4900_gpio_data ts7680_data = {
+	.input_bit = TS4900_GPIO_OUT,
+	.exceptions = ts7680_input_exceptions,
+	.num_exceptions = ARRAY_SIZE(ts7680_input_exceptions),
+};
 
 struct ts4900_gpio_priv {
 	struct regmap *regmap;
 	struct gpio_chip gpio_chip;
-	unsigned int input_bit;
+	const struct ts4900_gpio_data *data;
 };
 
 static int ts4900_gpio_get_direction(struct gpio_chip *chip,
@@ -96,14 +145,26 @@ static int ts4900_gpio_direction_output(struct gpio_chip *chip,
 static int ts4900_gpio_get(struct gpio_chip *chip, unsigned int offset)
 {
 	struct ts4900_gpio_priv *priv = gpiochip_get_data(chip);
-	unsigned int reg;
+	const struct ts4900_gpio_data *data = priv->data;
+	unsigned int mask = data->input_bit;
+	unsigned int reg, i;
 	int ret;
+
+	for (i = 0; i < data->num_exceptions; i++) {
+		const struct ts4900_input_exception *entry = &data->exceptions[i];
+
+		if (entry->offset == offset) {
+			offset = entry->reg;
+			mask = entry->mask;
+			break;
+		}
+	}
 
 	ret = regmap_read(priv->regmap, offset, &reg);
 	if (ret)
 		return ret;
 
-	return !!(reg & priv->input_bit);
+	return !!(reg & mask);
 }
 
 static int ts4900_gpio_set(struct gpio_chip *chip, unsigned int offset,
@@ -112,7 +173,7 @@ static int ts4900_gpio_set(struct gpio_chip *chip, unsigned int offset,
 	struct ts4900_gpio_priv *priv = gpiochip_get_data(chip);
 	unsigned int val = value ? TS4900_GPIO_OUT : 0;
 
-	if (priv->input_bit == TS4900_GPIO_OUT)
+	if (priv->data->input_bit == TS4900_GPIO_OUT)
 		return regmap_write_bits(priv->regmap, offset, TS4900_GPIO_OUT, val);
 
 	return regmap_update_bits(priv->regmap, offset, TS4900_GPIO_OUT, val);
@@ -138,10 +199,16 @@ static const struct gpio_chip template_chip = {
 static const struct of_device_id ts4900_gpio_of_match_table[] = {
 	{
 		.compatible = "technologic,ts4900-gpio",
-		.data = (void *)TS4900_GPIO_IN,
+		.data = &ts4900_data,
 	}, {
 		.compatible = "technologic,ts7970-gpio",
-		.data = (void *)TS7970_GPIO_IN,
+		.data = &ts7970_data,
+	}, {
+		.compatible = "technologic,ts7990-gpio",
+		.data = &ts7990_data,
+	}, {
+		.compatible = "technologic,ts7680-gpio",
+		.data = &ts7680_data,
 	},
 	{ /* sentinel */ },
 };
@@ -160,7 +227,6 @@ static int ts4900_gpio_probe(struct i2c_client *client)
 	if (of_property_read_u32(client->dev.of_node, "base", &base))
 		base = -1;
 
-
 	priv = devm_kzalloc(&client->dev, sizeof(*priv), GFP_KERNEL);
 	if (!priv)
 		return -ENOMEM;
@@ -170,7 +236,9 @@ static int ts4900_gpio_probe(struct i2c_client *client)
 	priv->gpio_chip.ngpio = ngpio;
 	priv->gpio_chip.base = base;
 	priv->gpio_chip.parent = &client->dev;
-	priv->input_bit = (uintptr_t)device_get_match_data(&client->dev);
+	priv->data = i2c_get_match_data(client);
+	if (!priv->data)
+		return -ENODEV;
 
 	priv->regmap = devm_regmap_init_i2c(client, &ts4900_regmap_config);
 	if (IS_ERR(priv->regmap)) {
@@ -192,7 +260,7 @@ static int ts4900_gpio_probe(struct i2c_client *client)
 }
 
 static const struct i2c_device_id ts4900_gpio_id_table[] = {
-	{ "ts4900-gpio", },
+	{ "ts4900-gpio", (kernel_ulong_t)&ts4900_data },
 	{ /* sentinel */ }
 };
 MODULE_DEVICE_TABLE(i2c, ts4900_gpio_id_table);
