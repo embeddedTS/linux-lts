@@ -240,16 +240,14 @@
 			compatible = "technologic,ts7800v2-gpio";
 			gpio-controller;
 			#gpio-cells = <2>;
-			base = <64>;
-			ngpios = <118>;
 			#address-cells = <0x1>;
 			#size-cells = <0>;
 			reg = <2 0x0 0x60>;
 
-			gpio-line-names = "DIO_1", "DIO_3", "DIO_04", "DIO_5",
-				"SPI_FRAME", "DIO_7", "DIO_8", "DIO_9",
-				"SPI_MISO", "DIO_11", "SPI_MOSI", "DIO_13",
-				"SPI_CLK", "DIO_15", "LCD_03", "LCD_04",
+			gpio-line-names = "DIO_01", "DIO_03", "DIO_04", "DIO_05",
+				"DIO_SPI_CS#", "DIO_07", "DIO_08", "DIO_09",
+				"DIO_SPI_MISO", "DIO_11", "DIO_SPI_MOSI", "DIO_13",
+				"DIO_SPI_CLK", "DIO_15", "LCD_03", "LCD_04",
 				"LCD_05", "LCD_06", "LCD_07", "LCD_08",
 				"LCD_09", "LCD_10", "LCD_11", "LCD_12",
 				"LCD_13", "LCD_14", "ISA_A01", "ISA_DATA_07",
@@ -260,13 +258,13 @@
 				"ISA_A17", "ISA_A18", "ISA_A19", "ISA_A20",
 				"ISA_A21", "ISA_A22", "ISA_A23", "ISA_A24",
 				"ISA_A25", "ISA_A26", "ISA_A27", "ISA_A28",
-				"ISA_A29", "ISA_A30", "", "ISA_RESET",
-				"ISA_B04", "ISA_B06", "", "ISA_B08", "ISA_B11",
-				"ISA_B12", "ISA_B13", "ISA_B14", "ISA_B15",
-				"ISA_B16", "ISA_B17", "ISA_B18", "ISA_B19",
-				"ISA_B20", "IRQ7", "IRQ6", "IRQ5", "ISA_B24",
-				"ISA_B25", "ISA_B26", "ISA_B27", "ISA_B28",
-				"ISA_B29", "ISA_B30", "ISA_B32", "ISA_C01",
+				"ISA_A29", "ISA_A30", "ISA_A31", "",
+				"ISA_RESET", "ISA_B04", "ISA_B06", "", "ISA_B08",
+				"ISA_B11", "ISA_B12", "ISA_B13", "ISA_B14",
+				"ISA_B15", "ISA_B16", "ISA_B17", "ISA_B18",
+				"ISA_B19", "ISA_B20", "IRQ7", "IRQ6", "IRQ5",
+				"ISA_B24", "ISA_B25", "ISA_B26", "ISA_B27",
+				"ISA_B28", "ISA_B30", "ISA_B32", "ISA_C01",
 				"ISA_C02", "ISA_C03", "ISA_C04", "ISA_C05",
 				"ISA_C06", "ISA_C07", "ISA_C08", "ISA_C09",
 				"ISA_C10", "ISA_DATA_08", "ISA_DATA_09",
@@ -276,7 +274,7 @@
 				"IRQ15", "IRQ14", "ISA_D09", "ISA_D10",
 				"ISA_D11", "ISA_D12", "ISA_D13", "ISA_D14",
 				"ISA_D15", "ISA_D17", "EN_WIFI_PWR",
-				"WIFI_RESET", "GREEN_LED", "RED_LED",
+				"WIFI_RESET#", "GRN_LED#", "RED_LED#",
 				"CPU_ACCESS_FPGA_FLASH#";
 		};
 
