@@ -203,7 +203,7 @@
 &gpio2 {
 	gpio-line-names = "", "", "", "", "", "", "", "", "", "", "",
 		"USB_HUB_RESET#", "", "", "", "", "", "", "",
-		"EN_MODBUS_24V", "", "I210_RESET#", "EN_USB_5V", "BUS_CS",
+		"EN_MODBUS_24V", "", "I210_RESET#", "EN_USB_5V", "BUS_CS#",
 		"", "MODBUS_FAULT", "BUS_DIR", "BUS_ALE#", "", "BUS_BHE#", "", "";
 };
 
@@ -326,9 +326,9 @@
 			MX6QDL_PAD_CSI0_DAT13__GPIO5_IO31      0x100b1 /* FPGA_SPI_CS0 */
 			MX6QDL_PAD_GPIO_17__GPIO7_IO12         0x100b1 /* FPGA_SPI_CS1 */
 			MX6QDL_PAD_CSI0_PIXCLK__GPIO5_IO18     0x100b1 /* HD1_SPI_CS */
-			MX6QDL_PAD_CSI0_VSYNC__GPIO5_IO21      0x1b088 /* FPGA_RESET */
+			MX6QDL_PAD_CSI0_VSYNC__GPIO5_IO21      0x1b088
 			MX6QDL_PAD_GPIO_3__XTALOSC_REF_CLK_24M 0x10    /* FPGA 24MHZ */
-			MX6QDL_PAD_CSI0_DATA_EN__GPIO5_IO20    0x1b088 /* FPGA_IRQ_0 */
+			MX6QDL_PAD_CSI0_DATA_EN__GPIO5_IO20    0x1b088 /* FPGA_RESET# */
 			MX6QDL_PAD_GPIO_4__GPIO1_IO04          0x1b088 /* FPGA_IRQ_1 */
 		>;
 	};
