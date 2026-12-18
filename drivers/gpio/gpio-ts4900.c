@@ -99,12 +99,12 @@ static int ts4900_gpio_set(struct gpio_chip *chip, unsigned int offset,
 			   int value)
 {
 	struct ts4900_gpio_priv *priv = gpiochip_get_data(chip);
+	unsigned int val = value ? TS4900_GPIO_OUT : 0;
 
-	if (value)
-		return regmap_update_bits(priv->regmap, offset,
-					  TS4900_GPIO_OUT, TS4900_GPIO_OUT);
+	if (priv->input_bit == TS4900_GPIO_OUT)
+		return regmap_write_bits(priv->regmap, offset, TS4900_GPIO_OUT, val);
 
-	return regmap_update_bits(priv->regmap, offset, TS4900_GPIO_OUT, 0);
+	return regmap_update_bits(priv->regmap, offset, TS4900_GPIO_OUT, val);
 }
 
 static const struct regmap_config ts4900_regmap_config = {
