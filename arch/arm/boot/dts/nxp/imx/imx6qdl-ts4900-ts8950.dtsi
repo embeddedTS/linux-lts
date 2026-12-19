@@ -238,7 +238,7 @@
 	pinctrl-names = "default";
 	pinctrl-0 = <&pinctrl_hog &pinctrl_lcd_gpio>;
 
-	pinctrl_ecspi2_touch: ecspi2 {
+	pinctrl_ecspi2_touch: ecspi2-touchgrp {
 		fsl,pins = <
 			MX6QDL_PAD_CSI0_DAT8__ECSPI2_SCLK	0x100b1
 			MX6QDL_PAD_CSI0_DAT9__ECSPI2_MOSI	0x100b1
@@ -275,7 +275,7 @@
 		>;
 	};
 
-	pinctrl_eim: eim {
+	pinctrl_eim: eimgrp {
 		fsl,pins = <
 			MX6QDL_PAD_EIM_DA0__EIM_AD00		0x1b088 // MUX_AD_00
 			MX6QDL_PAD_EIM_DA1__EIM_AD01		0x1b088 // MUX_AD_01
@@ -339,13 +339,7 @@
 	#size-cells = <0>;
 	status = "okay";
 
-	usb {
-		/* This compatible string is incorrect and not a real string used
-		 * by any driver as of 6.18. However. If this and the reg property
-		 * are removed, as they are not present in the devicetree binding
-		 * yaml example for microchip,lan95xx, the interface does not
-		 * correctly get eth1addr as exported by U-Boot.
-		 */
+	usb-hub@1 {
 		compatible = "usb424,9514";
 		reg = <1>;
 		#address-cells = <1>;
