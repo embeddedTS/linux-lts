@@ -50,13 +50,6 @@ properties:
   reg:
     maxItems: 1
 
-  clocks:
-    description: External reference clock for the switch.
-    maxItems: 1
-
-  clock-names:
-    const: switch
-
   eeprom-length:
     $ref: /schemas/types.yaml#/definitions/uint32
     description: Set to the length of an EEPROM connected to the switch. Must be
@@ -67,18 +60,6 @@ properties:
     description:
       GPIO to be used to reset the whole device
     maxItems: 1
-
-  reset-assert-us:
-    description: Minimum time in microseconds to hold the switch in reset.
-
-  reset-deassert-us:
-    description: Minimum delay in microseconds after releasing reset before
-      accessing the switch.
-
-  switch-needs-reset:
-    type: boolean
-    description: Assert and release the reset GPIO before probing the switch
-      when its initial state may prevent ID or EEPROM access.
 
   interrupts:
     description: The switch provides an external interrupt line, but it is
@@ -115,13 +96,6 @@ properties:
 
     required:
       - compatible
-
-dependencies:
-  clocks: [ clock-names ]
-  clock-names: [ clocks ]
-  reset-assert-us: [ reset-gpios ]
-  reset-deassert-us: [ reset-gpios ]
-  switch-needs-reset: [ reset-gpios ]
 
 allOf:
   - $ref: dsa.yaml#/$defs/ethernet-ports
