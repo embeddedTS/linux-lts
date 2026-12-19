@@ -708,7 +708,7 @@
 	#size-cells = <0>;
 	status = "okay";
 
-	usb1@1 {
+	usb-hub@1 {
 		compatible = "usb424,9514";
 		reg = <1>;
 		#address-cells = <1>;
