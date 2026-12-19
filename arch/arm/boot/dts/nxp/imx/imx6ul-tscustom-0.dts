@@ -121,6 +121,10 @@
 		 * kernel does not allow setting default state of GPIO, but
 		 * the default state of LEDs can be set, which is why the LED
 		 * subsystem is used.
+		 *
+		 * TODO: For the next LTS, coordinate with the customer to
+		 * migrate these GPIO controls away from the LED subsystem
+		 * while preserving the required initial output states.
 		 */
 		led-6 {
 			label = "en-oled-3v3";
