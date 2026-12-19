@@ -319,7 +319,7 @@
 		full-ohms = <150000>; /* R1 (75k) + R2 (75k) */
 	};
 
-	mikrobus_i2c_gpio: i2c-gpio8 {
+	mikrobus_i2c_gpio: i2c-8 {
 		compatible = "i2c-gpio";
 		#address-cells = <1>;
 		#size-cells = <0>;
