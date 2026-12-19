@@ -40,7 +40,7 @@
 		#size-cells = <0>;
 		status = "okay";
 
-		rtc: rtc@68 {
+		rtc@68 {
 			compatible = "m41t00";
 			reg = <0x68>;
 		};
