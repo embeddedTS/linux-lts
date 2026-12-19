@@ -30,7 +30,7 @@
 		reg = <0x80000000 0x20000000>;
 	};
  
-	i2c1gpio: i2c-gpio1 {
+	i2c1gpio: i2c-1 {
 		compatible = "i2c-gpio";
 		pinctrl-names = "default";
 		pinctrl-0 = <&pinctrl_i2c1_gpio>;
@@ -57,7 +57,7 @@
 		};
 	};
 
-	i2c2gpio: i2c-gpio2 {
+	i2c2gpio: i2c-2 {
 		compatible = "i2c-gpio";
 		pinctrl-names = "default";
 		pinctrl-0 = <&pinctrl_i2c2gpio>;
