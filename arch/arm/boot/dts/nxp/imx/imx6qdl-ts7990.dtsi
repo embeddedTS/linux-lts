@@ -116,7 +116,7 @@
 		ssi-controller = <&ssi1>;
 	};
 
-	touch_spi: spi {
+	touch_spi: spi-1 {
 		compatible = "spi-gpio";
 		pinctrl-names = "default";
 		pinctrl-0 = <&pinctrl_touch_spi>;

@@ -44,7 +44,7 @@
 		};
 	};
 
-	wifi_spi: spi-4 {
+	wifi_spi: spi-2 {
 		compatible = "spi-gpio";
 		pinctrl-names = "default";
 		pinctrl-0 = <&pinctrl_ecspi5gpio>;
