@@ -888,7 +888,7 @@
 	dr_mode = "host";
 	status = "okay";
 
-	usb@1 {
+	usb-hub@1 {
 		compatible = "usb424,2514";
 		reg = <1>;
 
