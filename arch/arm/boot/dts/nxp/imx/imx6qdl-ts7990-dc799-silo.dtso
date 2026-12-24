@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: GPL-2.0 OR X11
+/* Overlay for the optional TS-DC799-SILO daughtercard. */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+
+&ts_supervisor {
+	supercaps {
+		compatible = "technologic,ts7990-silo";
+		io-channels = <&adc_supercap 0>;
+		io-channel-names = "supercap";
+		power-fail-gpios = <&gpio1 4 GPIO_ACTIVE_HIGH>;
+		/* Enable when the FPGA pinctrl driver can map FPGA_IRQ_1=DIO_6. */
+		status = "disabled";
+	};
+};
