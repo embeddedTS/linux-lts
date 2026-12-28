@@ -41,12 +41,10 @@
 	pinctrl-names = "default";
 	pinctrl-0 = <&ts4100_pinctrl_hog &pinctrl_cam_gpio &pinctrl_lcd_gpio>;
 
-	imx6ul-ts4100-ts8100 {
-		pinctrl_ppsgpio: ppsgpio {
-			fsl,pins = <
-				/* Normally ECSPI3 MISO */
-				MX6UL_PAD_NAND_CLE__GPIO4_IO15	0x1a020
-			>;
-		};
+	pinctrl_ppsgpio: ppsgpiogrp {
+		fsl,pins = <
+			/* Normally ECSPI3 MISO */
+			MX6UL_PAD_NAND_CLE__GPIO4_IO15	0x1a020
+		>;
 	};
 };

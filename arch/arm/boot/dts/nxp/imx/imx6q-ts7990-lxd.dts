@@ -16,8 +16,8 @@
 	lcd_lvds0: disp0 {
 		compatible = "panel-lvds";
 		backlight = <&backlight0>;
-		width-mm = <15>;
-		height-mm = <9>;
+		width-mm = <154>;
+		height-mm = <90>;
 		data-mapping = "vesa-24";
 
 		panel-timing {
