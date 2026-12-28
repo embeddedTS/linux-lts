@@ -1102,6 +1102,16 @@ config DRM_PANEL_TRULY_NT35597_WQXGA
 	  Say Y here if you want to enable support for Truly NT35597 WQXGA Dual DSI
 	  Video Mode panel
 
+config DRM_PANEL_TS7100
+	tristate "embeddedTS TS-7100 LCD panel"
+	depends on GPIOLIB && OF
+	help
+	  Support the TS-7100 240x320 LCD assembly. The FPGA displays
+	  a splash screen until the i.MX6UL RGB output is ready.
+	  The driver requests the transition to parallel RGB once,
+	  after the first display enable. The FPGA retains the selected
+	  input until reset.
+
 config DRM_PANEL_VISIONOX_G2647FB105
 	tristate "Visionox G2647FB105"
 	depends on OF

@@ -40,7 +40,7 @@
 		stdout-path = &uart1;
 	};
 
-	memory {
+	memory@80000000 {
 		device_type = "memory";
 		reg = <0x80000000 0x20000000>;
 	};
@@ -388,9 +388,9 @@
 	ranges = <0 0 0x50000000 0x08000000>;
 	status = "okay";
 
-	fpga: fpga@50000000 {
+	fpga: bus@0,0 {
 		compatible = "simple-bus";
-		reg = <0 0x50000000 0x00010000>;
+		reg = <0 0 0x10000>;
 		#address-cells = <1>;
 		#size-cells = <1>;
 		ranges = <0 0 0 0x10000>;
@@ -404,7 +404,7 @@
 			0		// EIM_CSnWCR2 @ 0x021b8014
 		>;
 
-		syscon: syscon@4000 {
+		syscon: bus@4000 {
 			compatible = "simple-bus";
 			#address-cells = <0x1>;
 			#size-cells = <0x1>;
@@ -698,13 +698,11 @@
 				reg = <0>;
 			};
 
-			spifram: spi@1 {
-				compatible = "cypress,fm25l16b", "atmel,at25";
+			spifram: fram@1 {
+				compatible = "cypress,fm25", "atmel,at25";
 				reg = <1>;
 				spi-max-frequency = <19800000>;
 				size = <0x800>;
-				address-width = <16>;
-				pagesize = <64>;
 			};
 
 			/* Onboard FPGA Flash */

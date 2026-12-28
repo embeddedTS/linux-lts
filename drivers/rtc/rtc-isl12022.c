@@ -449,7 +449,8 @@ static int isl12022_setup_irq(struct device *dev, int irq)
 
 static int emulated_isl12022_set_offset(struct device *dev, long offset)
 {
-	struct regmap *regmap = dev_get_drvdata(dev);
+	struct isl12022 *isl12022 = dev_get_drvdata(dev);
+	struct regmap *regmap = isl12022->regmap;
 	uint32_t ppb = abs(offset);
 	uint8_t data;
 	int ret;
@@ -471,7 +472,8 @@ static int emulated_isl12022_set_offset(struct device *dev, long offset)
 
 static int emulated_isl12022_read_offset(struct device *dev, long *offset)
 {
-	struct regmap *regmap = dev_get_drvdata(dev);
+	struct isl12022 *isl12022 = dev_get_drvdata(dev);
+	struct regmap *regmap = isl12022->regmap;
 	int ret;
 	uint32_t ppb;
 	uint8_t data;
@@ -622,7 +624,8 @@ static void isl12022_set_trip_levels(struct device *dev)
 
 static void isl12022_set_battery_mode_compensation(struct device *dev)
 {
-	struct regmap *regmap = dev_get_drvdata(dev);
+	struct isl12022 *isl12022 = dev_get_drvdata(dev);
+	struct regmap *regmap = isl12022->regmap;
 	u32 minutes;
 	unsigned int beta_reg;
 	u8 val;

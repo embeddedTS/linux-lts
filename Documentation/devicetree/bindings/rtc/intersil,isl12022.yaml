@@ -30,6 +30,14 @@ properties:
       - enum: [2125000, 2295000, 2550000, 2805000, 3060000, 4250000, 4675000]
       - enum: [1875000, 2025000, 2250000, 2475000, 2700000, 3750000, 4125000]
 
+  isil,compensation-in-battery-mode-mins:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    enum: [1, 10]
+    description:
+      Interval in minutes between temperature compensation cycles while
+      running on battery power. A shorter interval increases battery drain.
+      If omitted, the driver leaves the interval and enable state unchanged.
+
 required:
   - compatible
   - reg
