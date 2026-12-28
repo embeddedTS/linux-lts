@@ -2534,6 +2534,37 @@ static const struct panel_desc hannstar_hsd101pww2 = {
 	.connector_type = DRM_MODE_CONNECTOR_LVDS,
 };
 
+static const struct drm_display_mode hantronix_hda1040st_mode = {
+	.clock = 40000,
+	.hdisplay = 800,
+	.hsync_start = 800 + 210,
+	.hsync_end = 800 + 210 + 20,
+	.htotal = 800 + 210 + 20 + 46,
+	.vdisplay = 600,
+	.vsync_start = 600 + 12,
+	.vsync_end = 600 + 12 + 10,
+	.vtotal = 600 + 12 + 10 + 23,
+	.flags = DRM_MODE_FLAG_PHSYNC | DRM_MODE_FLAG_PVSYNC,
+};
+
+static const struct panel_desc hantronix_hda1040st = {
+	.modes = &hantronix_hda1040st_mode,
+	.num_modes = 1,
+	.bpc = 6,
+	.size = {
+		.width = 211,
+		.height = 158,
+	},
+	.delay = {
+		/* HDA1040ST sheet 11, Tp2 and Tp4 */
+		.enable = 150,
+		.disable = 150,
+	},
+	.bus_format = MEDIA_BUS_FMT_RGB666_1X7X3_SPWG,
+	.bus_flags = DRM_BUS_FLAG_DE_HIGH | DRM_BUS_FLAG_DATA_MSB_TO_LSB,
+	.connector_type = DRM_MODE_CONNECTOR_LVDS,
+};
+
 static const struct drm_display_mode hantronix_hda700lt_gh_mode = {
 	.clock = 33260,
 	.hdisplay = 800,
@@ -5225,6 +5256,9 @@ static const struct of_device_id platform_of_match[] = {
 	}, {
 		.compatible = "hannstar,hsd101pww2",
 		.data = &hannstar_hsd101pww2,
+	}, {
+		.compatible = "hantronix,hda1040st",
+		.data = &hantronix_hda1040st,
 	}, {
 		.compatible = "hantronix,hda700lt-gh",
 		.data = &hantronix_hda700lt_gh,
