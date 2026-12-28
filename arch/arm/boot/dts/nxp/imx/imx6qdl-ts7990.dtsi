@@ -297,6 +297,7 @@
 		 */
 		invert-int-output;
 		wakeup-source;
+		status = "disabled";
 	};
 
 	/* Only present on REV E and above */
