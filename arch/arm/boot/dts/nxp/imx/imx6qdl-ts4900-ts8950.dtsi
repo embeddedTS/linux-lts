@@ -166,7 +166,6 @@
 	};
 };
 
-/* TS-8950 carrier net names at CN1 and CN2. */
 &gpio1 {
 	gpio-line-names = "SYS_MCLK", "", "", "", "", "REVA_DIO_1", "", "",
 		"", "REVA_DIO_3", "", "", "", "", "", "",
@@ -174,11 +173,16 @@
 		"", "", "", "", "", "", "", "";
 };
 
+/*
+ * This platform uses a different pin for USB 5 V control than other
+ * combinations and what the TS-4900 dts expects. Because of that,
+ * need to adjust pin names for sanity.
+ */
+
 &gpio2 {
-	gpio-line-names = "", "", "", "", "", "", "", "",
-		"", "", "", "", "", "", "", "",
-		"IRQ7", "", "XBEE_CTS#", "EN_LCD_3.3V", "", "OFF_BD_RESET#", "IMX6_A16", "BUS_CS#",
-		"", "BD_ID_DATA", "BUS_DIR", "BUS_ALE#", "", "BUS_BHE#", "", "";
+	gpio-line-names = "", "", "", "", "", "", "", "", "", "", "", "", "",
+		"", "", "", "IRQ7", "", "XBEE_CTS#", "", "", "OFF_BD_RESET#",
+		"", "", "", "", "", "", "", "", "", "";
 };
 
 &gpio3 {
@@ -187,18 +191,17 @@
 };
 
 &gpio4 {
-	gpio-line-names = "", "", "", "", "", "", "", "",
-		"", "", "", "", "I2C_CLK", "I2C_DAT", "", "",
-		"PUSH_SW_1#", "", "PCIE_SEL#", "", "ETH_PHY_RESET", "", "EN_USB_5V", "SPARE_1",
-		"EN_GPS_3.3V#", "TOUCH_WAKE#", "", "SPI_CS2#", "PWR_FAIL#", "", "DIO_7", "DIO_8";
+	gpio-line-names = "", "", "", "", "", "", "", "", "", "", "", "", "",
+		"", "", "", "PUSH_SW_1#", "", "PCIE_SEL#", "", "ETH_PHY_RESET",
+		"", "EN_USB_5V", "", "EN_GPS_3.3V#", "TOUCH_WAKE#", "", "",
+		"PWR_FAIL#", "", "DIO_7", "DIO_8";
 };
 
 &gpio5 {
-	gpio-line-names = "BUS_WAIT#", "", "", "", "IRQ5", "DIO_9", "DIO_10", "DIO_11",
-		"DIO_12", "IRQ9", "PUSH_SW_2#", "GPS_PPS",
-		"IMX6_CS2#", "USER_JMP_1#", "SPARE_2", "EN_SPKR",
-		"CAN_EN#", "ACCEL_INT", "", "", "", "", "AUD_CLK", "AUD_TXD",
-		"AUD_FRM", "AUD_RXD", "SPI_CLK", "SPI_MOSI", "SPI_MISO", "SPI_CS1#", "", "";
+	gpio-line-names = "", "", "", "", "IRQ5", "DIO_9", "DIO_10", "DIO_11",
+		"DIO_12", "IRQ9", "PUSH_SW_2#", "GPS_PPS", "", "USER_JMP_1#",
+		"", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+		"", "";
 
 	en-line-amp-hog {
 		gpio-hog;
