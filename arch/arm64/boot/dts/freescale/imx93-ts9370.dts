@@ -122,6 +122,7 @@
 
 	an_1_voltage: an-1-voltage {
 		compatible = "voltage-divider";
+		#io-channel-cells = <1>;
 		io-channels = <&spi_adc_mux 0>;
 		label = "AN_1";
 		output-ohms = <2000>; /* R2: 2k */
@@ -130,6 +131,7 @@
 
 	an_2_voltage: an-2-voltage {
 		compatible = "voltage-divider";
+		#io-channel-cells = <1>;
 		io-channels = <&spi_adc_mux 1>;
 		label = "AN_2";
 		output-ohms = <2000>; /* R2: 2k */
@@ -138,6 +140,7 @@
 
 	an_3_voltage: an-3-voltage {
 		compatible = "voltage-divider";
+		#io-channel-cells = <1>;
 		io-channels = <&spi_adc_mux 2>;
 		label = "AN_3";
 		output-ohms = <2000>; /* R2: 2k */
@@ -146,6 +149,7 @@
 
 	an_4_voltage: an-4-voltage {
 		compatible = "voltage-divider";
+		#io-channel-cells = <1>;
 		io-channels = <&spi_adc_mux 3>;
 		label = "AN_4";
 		output-ohms = <3010>; /* R2: 3.01k */
@@ -281,6 +285,7 @@
 
 	an_vin: an-vin {
 		compatible = "voltage-divider";
+		#io-channel-cells = <1>;
 		io-channels = <&wizard_adc 0>;
 		label = "VIN";
 		output-ohms = <4990>; /* R2: 4.9k */
@@ -289,6 +294,7 @@
 
 	an_5p2va: an-5p2va {
 		compatible = "voltage-divider";
+		#io-channel-cells = <1>;
 		io-channels = <&wizard_adc 1>;
 		label = "5.2V_A";
 		output-ohms = <75000>; /* R2: 75k */
@@ -297,6 +303,7 @@
 
 	an_reg_5v: an-reg-5v {
 		compatible = "voltage-divider";
+		#io-channel-cells = <1>;
 		io-channels = <&wizard_adc 2>;
 		label = "REG_5V";
 		output-ohms = <75000>; /* R2: 75k */
@@ -305,6 +312,7 @@
 
 	an_vchrg: an-vchrg {
 		compatible = "voltage-divider";
+		#io-channel-cells = <1>;
 		io-channels = <&wizard_adc 3>;
 		label = "VCHRG";
 		output-ohms = <75000>; /* R2: 75k */
@@ -313,6 +321,7 @@
 
 	an_scap_plus: an-scap-plus {
 		compatible = "voltage-divider";
+		#io-channel-cells = <1>;
 		io-channels = <&wizard_adc 4>;
 		label = "SCAP_PLUS";
 		output-ohms = <75000>; /* R2: 75k */
