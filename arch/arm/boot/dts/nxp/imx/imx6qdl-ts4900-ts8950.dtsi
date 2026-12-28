@@ -36,28 +36,9 @@
 	};
 
 	lcd_lvds0: disp0 {
-		compatible = "panel-lvds";
+		compatible = "hantronix,hda1040st";
 		backlight = <&backlight_lvds>;
 		power-supply = <&reg_lcd_3v3>;
-		width-mm = <21>;
-		height-mm = <16>;
-		data-mapping = "vesa-24";
-
-		panel-timing {
-			clock-frequency = <40000000>;
-			hactive = <800>;
-			vactive = <600>;
-			hback-porch = <46>;
-			hfront-porch = <210>;
-			vback-porch = <23>;
-			vfront-porch = <12>;
-			hsync-len = <20>;
-			vsync-len = <10>;
-			de-active = <1>;
-			hsync-active = <1>;
-			vsync-active = <1>;
-			pixelclk-active = <0>;
-		};
 
 		port {
 			panel_in: endpoint {
