@@ -20,7 +20,7 @@
 	};
 
 	/* The microcontroller watchdog requires a GPIO-driven bus. */
-	i2c1_gpio: i2c-gpio1 {
+	i2c1_gpio: i2c-1 {
 		compatible = "i2c-gpio";
 		pinctrl-names = "default";
 		pinctrl-0 = <&pinctrl_i2c1_gpio>;
