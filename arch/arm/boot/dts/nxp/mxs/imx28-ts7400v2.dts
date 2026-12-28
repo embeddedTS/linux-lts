@@ -226,7 +226,7 @@
 	pinctrl-names = "default";
 	pinctrl-0 = <&pinctrl_hog>;
 
-	pinctrl_hog: hoggrp {
+	pinctrl_hog: hoggrp@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 			//USB 5V EN
@@ -238,7 +238,7 @@
 		fsl,pull-up = <MXS_PULL_DISABLE>;
 	};
 
-	en_sd_pwr: en_sd_pwr {
+	en_sd_pwr: en_sd_pwr@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 			MX28_PAD_PWM3__GPIO_3_28

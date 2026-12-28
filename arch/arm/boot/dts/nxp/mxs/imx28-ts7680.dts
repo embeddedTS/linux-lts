@@ -68,7 +68,6 @@
 		mma8451: accelerometer@1c {
 			compatible = "fsl,mma8451";
 			reg = <0x1c>;
-			position = <0>;
 			vdd-supply = <&reg_3v3>;
 			vddio-supply = <&reg_3v3>;
 			interrupt-parent = <&gpio0>;
@@ -160,7 +159,7 @@
 		enable-active-high;
 	};
 
-	mdio_gpio: mdio-gpio {
+	mdio_gpio: mdio {
 		compatible = "virtual,mdio-gpio";
 		pinctrl-names = "default";
 		pinctrl-0 = <&pinctrl_mac0_mdio_gpio>;
@@ -333,7 +332,7 @@
 	pinctrl-names = "default";
 	pinctrl-0 = <&pinctrl_hog>;
 
-	pinctrl_hog: hoggrp {
+	pinctrl_hog: hoggrp@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 		  //USB 5V EN
@@ -344,7 +343,7 @@
 		fsl,pull-up = <MXS_PULL_ENABLE>;
 	};
 
-	pinctrl_auart2: auart2grp {
+	pinctrl_auart2: auart2grp@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 		  MX28_PAD_SSP2_SCK__AUART2_RX
@@ -355,7 +354,7 @@
 		fsl,pull-up = <MXS_PULL_DISABLE>;
 	};
 
-	pinctrl_auart3: auart3grp {
+	pinctrl_auart3: auart3grp@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 		  MX28_PAD_SSP2_MISO__AUART3_RX
@@ -366,7 +365,7 @@
 		fsl,pull-up = <MXS_PULL_DISABLE>;
 	};
 
-	pinctrl_auart4: auart4grp {
+	pinctrl_auart4: auart4grp@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 		  MX28_PAD_SAIF0_BITCLK__AUART4_RX
@@ -377,7 +376,7 @@
 		fsl,pull-up = <MXS_PULL_DISABLE>;
 	};
 
-	pinctrl_flexcan_3v3: en-cangrp {
+	pinctrl_flexcan_3v3: en-cangrp@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 		  MX28_PAD_LCD_RESET__GPIO_3_30
@@ -387,7 +386,7 @@
 		fsl,pull-up = <MXS_PULL_ENABLE>;
 	};
 
-	pinctrl_gpio_leds: gpio-ledgrp {
+	pinctrl_gpio_leds: gpio-ledgrp@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 		  MX28_PAD_GPMI_D05__GPIO_0_5
@@ -400,7 +399,7 @@
 		fsl,pull-up = <MXS_PULL_DISABLE>;
 	};
 
-	pinctrl_i2c0_pins_gpio: i2c-gpiogrp {
+	pinctrl_i2c0_pins_gpio: i2c-gpiogrp@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 			MX28_PAD_I2C0_SCL__GPIO_3_24
@@ -412,7 +411,7 @@
 		fsl,pull-up = <MXS_PULL_DISABLE>;
 	};
 
-	pinctrl_mac0: mac0grp {
+	pinctrl_mac0: mac0grp@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 		   MX28_PAD_ENET0_RX_EN__ENET0_RX_EN
@@ -428,7 +427,7 @@
 		fsl,pull-up = <MXS_PULL_ENABLE>;
 	};
 
-	pinctrl_mac0_mdio_gpio: mac0-mdiogrp {
+	pinctrl_mac0_mdio_gpio: mac0-mdiogrp@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 		   MX28_PAD_ENET0_MDC__GPIO_4_0
@@ -439,7 +438,7 @@
 		 fsl,pull-up = <MXS_PULL_ENABLE>;
 	};
 
-	pinctrl_mmc0_4bit: mmc0-4bitgrp {
+	pinctrl_mmc0_4bit: mmc0-4bitgrp@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 		  MX28_PAD_SSP0_DATA0__SSP0_D0
@@ -453,7 +452,7 @@
 		fsl,pull-up = <MXS_PULL_ENABLE>;
 	};
 
-	pinctrl_mmc1_4bit: mmc1-4bitgrp {
+	pinctrl_mmc1_4bit: mmc1-4bitgrp@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 		  MX28_PAD_GPMI_RDY1__SSP1_CMD
@@ -467,7 +466,7 @@
 		fsl,pull-up = <MXS_PULL_ENABLE>;
 	};
 
-	pinctrl_mmc2_4bit: mmc2-4bitgrp {
+	pinctrl_mmc2_4bit: mmc2-4bitgrp@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 		  MX28_PAD_SSP0_DATA4__SSP2_D0
@@ -482,7 +481,7 @@
 		fsl,pull-up = <MXS_PULL_ENABLE>;
 	};
 
-	pinctrl_mmc2_sck: mmc2-sckgrp {
+	pinctrl_mmc2_sck: mmc2-sckgrp@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 		  MX28_PAD_SSP0_DATA7__SSP2_SCK
@@ -492,7 +491,7 @@
 		fsl,pull-up = <MXS_PULL_DISABLE>;
 	};
 
-	pinctrl_sd_vmmc: sd-vmmcgrp {
+	pinctrl_sd_vmmc: sd-vmmcgrp@0 {
 		reg = <0>;
 		fsl,pinmux-ids = <
 		  MX28_PAD_PWM3__GPIO_3_28
