@@ -43,7 +43,7 @@
 		};
 
 		gpio8: gpio-controller@28 {
-			compatible = "technologic,ts7970-gpio";
+			compatible = "technologic,ts7680-gpio";
 			ngpios = <64>;
 			reg = <0x28>;
 			#gpio-cells = <2>;
