@@ -2208,9 +2208,9 @@ static const struct panel_desc hantronix_hda700lt_gh = {
 		.height = 91,
 	},
 	.delay = {
-		/* HDA700LT-GH section 3.3, t6 and t7 */
-		.enable = 200,
-		.disable = 200,
+		/* HDA700LT-1H and Okaya RV800480T-7X0WQ-A2 need 500 ms. */
+		.enable = 500,
+		.disable = 500,
 	},
 	.bus_format = MEDIA_BUS_FMT_RGB888_1X24,
 	.bus_flags = DRM_BUS_FLAG_DE_HIGH | DRM_BUS_FLAG_PIXDATA_DRIVE_POSEDGE |
